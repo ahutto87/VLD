@@ -1,10 +1,17 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle, Mail } from 'lucide-react';
+import { ArrowLeft, CheckCircle, CreditCard, Mail } from 'lucide-react';
 import SEOHead from './SEOHead';
 import { HYPNOBIRTHING_CLASS, clearClassDraft, getClassDetails, toClassLanguage } from '../utils/hypnobirthingClass';
-import type { CheckoutItem } from '../utils/checkout';
+import {
+  CARD_FEE_PERCENT,
+  classBalanceUrl,
+  formatUsd,
+  isCardPaymentEnabled,
+  withCardFee,
+  type CheckoutItem
+} from '../utils/checkout';
 
 // Stripe Checkout returns here after a card payment (success_url in server/server.js),
 // with ?item= naming what was paid for
@@ -15,6 +22,11 @@ const PaymentSuccessPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const item = searchParams.get('item') as CheckoutItem | null;
   const classDetails = getClassDetails(language);
+  // Stripe's ID for this payment; also tells a fresh payment apart from a visit with nothing paid
+  const sessionId = searchParams.get('session_id');
+  // After a deposit, the parent can pay the rest by card from here too
+  const balanceLink =
+    item === 'hypnobirthing_class_deposit' && sessionId && isCardPaymentEnabled ? classBalanceUrl(sessionId) : null;
 
   const isClassPayment = item === 'hypnobirthing_class_deposit' || item === 'hypnobirthing_class_full';
 
@@ -35,9 +47,11 @@ const PaymentSuccessPage: React.FC = () => {
         })
       : item === 'hypnobirthing_class_full'
         ? t('payment_success.class_full', { fee: classDetails.fee, firstClass: classDetails.firstClass })
-        : item === 'doula_deposit'
-          ? t('payment_success.doula')
-          : t('payment_success.generic');
+        : item === 'hypnobirthing_class_balance'
+          ? t('payment_success.class_balance', { firstClass: classDetails.firstClass })
+          : item === 'doula_deposit'
+            ? t('payment_success.doula')
+            : t('payment_success.generic');
 
   return (
     <>
@@ -67,10 +81,25 @@ const PaymentSuccessPage: React.FC = () => {
             <CheckCircle className="w-12 h-12 text-sage-300 mx-auto mb-4" />
             <h1 className="text-4xl font-bold text-terracotta mb-4">{t('payment_success.title')}</h1>
             <p className="text-lg text-terracotta leading-relaxed mb-4">{message}</p>
+            {balanceLink && (
+              <div className="rounded-xl border border-coral-200 bg-white/80 p-4 mb-4">
+                <p className="text-terracotta mb-3">
+                  {t('payment_success.balance_card', {
+                    total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee - HYPNOBIRTHING_CLASS.deposit)),
+                    percent: CARD_FEE_PERCENT
+                  })}
+                </p>
+                <a href={balanceLink} className="btn-primary inline-flex items-center gap-2">
+                  <CreditCard className="w-5 h-5" />
+                  {t('payment_success.balance_card_button')}
+                </a>
+              </div>
+            )}
             {isClassPayment && classDetails.materialsNote && (
               <p className="text-terracotta leading-relaxed mb-4">{classDetails.materialsNote}</p>
             )}
-            <p className="text-terracotta/80 mb-6">{t('payment_success.receipt')}</p>
+            {/* Someone sent here because their balance was already paid made no new payment */}
+            {sessionId && <p className="text-terracotta/80 mb-6">{t('payment_success.receipt')}</p>}
             <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
               {t('payment_success.questions')}{' '}
               <a

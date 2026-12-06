@@ -8,7 +8,10 @@ $350 by card. Once Stripe confirms the payment, the checkout server
 | Template ID | Sent to | Purpose | File |
 |---|---|---|---|
 | `class_signup_template` | Vio | New paid registration: amount paid, balance to watch for, registration details | `class-registration.html` |
-| `class_welcome_template` | Registrant | "You're in" confirmation: class details, payment received, Zelle/Venmo for any balance, materials note | `class-welcome.html` |
+| `class_welcome_template` | Registrant | "You're in" confirmation: class details, payment received, Zelle/Venmo or a card button for any balance, materials note | `class-welcome.html` |
+
+A balance paid by card through the button sends no EmailJS email; it shows in
+Stripe as "HypnoBirthing® class balance: <name>".
 
 Nothing is sent for someone who fills in the form but doesn't pay.
 
@@ -80,7 +83,10 @@ The email links to the payment in the Stripe Dashboard.
 
 The template holds both languages. The server sends `is_spanish` (`true` or
 `false`), which picks the Spanish or English half, and `paid_in_full`, which
-picks the "paid in full" or "deposit + balance" payment box. In the dashboard's
+picks the "paid in full" or "deposit + balance" payment box. In the deposit box,
+`balance_url` (the parent's personal link) and `balance_card_total` ($257.50)
+make the **Pay the balance by card** button; the button is left out when
+`balance_url` is empty. In the dashboard's
 "Test It" form, leave a flag empty for false, or enter any text for true.
 
 ## Things to know

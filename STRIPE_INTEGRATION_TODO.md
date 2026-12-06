@@ -8,6 +8,7 @@ Checkout Sessions and receives Stripe's webhook.
 |---|---|---|
 | `hypnobirthing_class_deposit` — $100 | `prod_VSAGVj9RBZjZN0` (default price) | The enrollment form on [/hypnobirthing-class](src/components/HypnobirthingClassPage.tsx) |
 | `hypnobirthing_class_full` — $350 | none: amount and name are in `PRODUCTS` in [server/server.js](server/server.js) | Same form |
+| `hypnobirthing_class_balance` — $250 | none: the full fee minus the deposit the parent paid | The parent's personal balance link (welcome email and thank-you page) |
 | `doula_deposit` — $1,000 | `prod_VSA1tUBSJ6cZdH` (default price) | "Payment Plans" card in the [Services section](src/components/Services.tsx) |
 
 **Card processing fee:** every payment adds a second line, "Card processing fee (3%)", so customers
@@ -37,7 +38,22 @@ A parent can't enroll without paying at least the deposit by card:
 5. The parent lands on `/payment-success`, which says they're in, gives the balance instructions, and
    shows the materials note.
 
-Registrations that are never paid send nothing. Each paid registration's details are also stored on
+Registrations that are never paid send nothing.
+
+### Paying the class balance by card
+
+Parents who paid the deposit can pay the $250 balance by Zelle/Venmo ($250) or by card ($257.50 with
+the 3% fee). The card option is a personal link, `<server>/api/class-balance/<deposit session ID>`,
+shown as a **Pay the balance by card** button in the "You're in" email and on the thank-you page. The
+server looks up the deposit payment, prefills the parent's email, and opens Stripe for the full fee
+minus what they paid as a deposit. If their balance was already paid by card, the link shows the
+"paid in full" page instead of charging again. A link that isn't for a paid deposit shows a short
+"this link isn't working, email Vio" page.
+
+A balance payment sends no EmailJS email: the parent gets Stripe's receipt, and the payment appears in
+the Stripe Dashboard as "HypnoBirthing® class balance: <name>" (Vio's "new paid registration" email
+says so). The server builds the link from `RENDER_EXTERNAL_URL`, which Render sets on its own (or
+`SERVER_URL` elsewhere); without either, the email leaves the button out. Each paid registration's details are also stored on
 the payment in Stripe (Payments → the payment → Metadata).
 
 If Vio's email fails (for example, a wrong EmailJS private key), the webhook answers Stripe with an
@@ -95,8 +111,8 @@ More: https://docs.stripe.com/testing
 
 ## Possible next steps
 
-- **Card payment for balances:** the $250 class balance and the doula balance are paid by Zelle or Venmo.
-  A card option would be one more entry in `PRODUCTS` and a button.
+- **Card payment for the doula balance:** the doula balance is paid by Zelle or Venmo. A card option
+  would work like the class balance link.
 - **Doula deposit emails:** doula deposits are only logged by the webhook; Stripe's own payment
   notification tells Vio about them.
 
