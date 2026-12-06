@@ -162,18 +162,17 @@ const HypnobirthingClassPage: React.FC = () => {
     t('hb_class.page.step_3', { balance: details.balance })
   ];
 
-  const paymentOptions: { item: ClassPaymentItem; title: string; hint: string; amount: number }[] = [
+  // Card is the only way to pay on the form, so the options show what the card is charged
+  const paymentOptions: { item: ClassPaymentItem; title: string; hint: string }[] = [
     {
       item: 'hypnobirthing_class_deposit',
-      title: t('hb_class.form.payment_deposit', { deposit: details.deposit }),
-      hint: t('hb_class.form.payment_deposit_hint', { balance: details.balance }),
-      amount: HYPNOBIRTHING_CLASS.deposit
+      title: t('hb_class.form.payment_deposit', { total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.deposit)) }),
+      hint: t('hb_class.form.payment_deposit_hint')
     },
     {
       item: 'hypnobirthing_class_full',
-      title: t('hb_class.form.payment_full', { fee: details.fee }),
-      hint: t('hb_class.form.payment_full_hint'),
-      amount: HYPNOBIRTHING_CLASS.fee
+      title: t('hb_class.form.payment_full', { total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee)) }),
+      hint: t('hb_class.form.payment_full_hint')
     }
   ];
 
@@ -295,7 +294,7 @@ const HypnobirthingClassPage: React.FC = () => {
             {t('hb_class.form.payment_title')} *
           </legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {paymentOptions.map(({ item, title, hint, amount }) => (
+            {paymentOptions.map(({ item, title, hint }) => (
               <label
                 key={item}
                 className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer transition-colors ${
@@ -310,9 +309,6 @@ const HypnobirthingClassPage: React.FC = () => {
                 />
                 <span className="min-w-0">
                   <span className="block font-semibold text-terracotta">{title}</span>
-                  <span className="block text-sm font-semibold text-coral-300">
-                    {t('hb_class.form.payment_total', { total: formatUsd(withCardFee(amount)) })}
-                  </span>
                   <span className="block text-xs text-terracotta/70 mt-1">{hint}</span>
                 </span>
               </label>
