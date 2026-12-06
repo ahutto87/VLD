@@ -16,7 +16,7 @@ const HypnobirthingClassBanner: React.FC = () => {
     <div className="mb-8 rounded-2xl border border-coral-200 bg-cream-100 shadow-warm p-6 md:p-8 flex flex-col md:flex-row md:items-center gap-6">
       <div className="flex-1">
         <span className="inline-block text-xs font-semibold uppercase tracking-wide bg-coral-300 text-cream-50 rounded-full px-3 py-1 mb-3">
-          {t('hb_class.banner.badge')}
+          {t('hb_class.banner.badge', { cohort: details.cohort })}
         </span>
         <h3 className="text-2xl md:text-3xl font-bold text-terracotta mb-2">{t('hb_class.banner.title')}</h3>
         <p className="flex items-start gap-2 text-terracotta">

@@ -1,6 +1,6 @@
 <div style="margin:0;padding:24px 12px;background-color:#FAF3E3;">
 {{#is_spanish}}
-<div style="display:none;max-height:0;overflow:hidden;">Env&iacute;a tu dep&oacute;sito de {{deposit}} por Zelle o Venmo para reservar tu lugar.</div>
+<div style="display:none;max-height:0;overflow:hidden;">Env&iacute;a tu dep&oacute;sito de {{deposit}} para reservar tu lugar.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background-color:#FFFFFF;border-radius:16px;font-family:Lato,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#7A4526;">
   <tr>
     <td style="padding:32px 32px 8px;text-align:center;">
@@ -30,10 +30,11 @@
         <tr>
           <td style="padding:20px 24px;">
             <p style="margin:0 0 12px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#D17D44;">Reserva tu lugar</p>
-            <p style="margin:0 0 14px;">Para reservar tu lugar, env&iacute;a un dep&oacute;sito de <strong>{{deposit}}</strong> por cualquiera de estas opciones:</p>
+            <p style="margin:0 0 14px;">Para reservar tu lugar, env&iacute;a un dep&oacute;sito de <strong>{{deposit}}</strong>, o el total de <strong>{{fee}}</strong>, por cualquiera de estas opciones:</p>
             <p style="margin:0 0 10px;"><strong>Zelle:</strong> viomar.g@gmail.com<br><span style="font-size:14px;">Aparece como Viomar G&uuml;erere</span></p>
             <p style="margin:0 0 14px;"><strong>Venmo:</strong> <a href="https://venmo.com/u/Viomar-Guerere" style="color:#D17D44;font-weight:bold;">@Viomar-Guerere</a></p>
-            <p style="margin:0;">Por favor incluye tu nombre en la nota del pago: <strong>{{student_name}}</strong></p>
+            <p style="margin:0 0 14px;"><strong>Tarjeta:</strong> <a href="https://www.violadoula.com/hypnobirthing-class?pay=1&amp;lang=es" style="color:#D17D44;font-weight:bold;">Paga en l&iacute;nea</a><br><span style="font-size:14px;">{{card_deposit_total}} por el dep&oacute;sito o {{card_full_total}} por el total, con un cargo del {{card_fee_percent}} por pago con tarjeta</span></p>
+            <p style="margin:0;">Si pagas por Zelle o Venmo, por favor incluye tu nombre en la nota del pago: <strong>{{student_name}}</strong></p>
           </td>
         </tr>
       </table>
@@ -42,7 +43,7 @@
   <tr>
     <td style="padding:24px 32px 0;">
       <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:normal;color:#D17D44;">&iquest;Qu&eacute; sigue?</h2>
-      <p style="margin:0 0 16px;">En cuanto reciba tu dep&oacute;sito, te enviar&eacute; un correo confirmando tu lugar junto con el enlace de Zoom. Tu dep&oacute;sito se aplica al costo de {{fee}} de la clase; el saldo restante de {{balance}} se paga antes de la primera clase, el {{first_class}}.</p>
+      <p style="margin:0 0 16px;">En cuanto reciba tu pago, te enviar&eacute; un correo confirmando tu lugar junto con el enlace de Zoom. Si pagas el dep&oacute;sito de {{deposit}}, se aplica al costo de {{fee}} de la clase, y el saldo restante de {{balance}} se paga antes de la primera clase, el {{first_class}}.</p>
       <p style="margin:0 0 24px;">&iquest;Preguntas? Solo responde a este correo, o ll&aacute;mame o escr&iacute;beme al <a href="tel:+13463808476" style="color:#D17D44;">(346) 380-8476</a>.</p>
       <p style="margin:0;">Con cari&ntilde;o,<br><span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#D17D44;">Vio</span></p>
     </td>
@@ -55,7 +56,7 @@
 </table>
 {{/is_spanish}}
 {{^is_spanish}}
-<div style="display:none;max-height:0;overflow:hidden;">Send your {{deposit}} deposit by Zelle or Venmo to reserve your spot.</div>
+<div style="display:none;max-height:0;overflow:hidden;">Send your {{deposit}} deposit to reserve your spot.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background-color:#FFFFFF;border-radius:16px;font-family:Lato,'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6;color:#7A4526;">
   <tr>
     <td style="padding:32px 32px 8px;text-align:center;">
@@ -85,10 +86,11 @@
         <tr>
           <td style="padding:20px 24px;">
             <p style="margin:0 0 12px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#D17D44;">Reserve your spot</p>
-            <p style="margin:0 0 14px;">To reserve your spot, please send a <strong>{{deposit}}</strong> deposit with either option:</p>
+            <p style="margin:0 0 14px;">To reserve your spot, please send a <strong>{{deposit}}</strong> deposit, or the full <strong>{{fee}}</strong>, with any of these options:</p>
             <p style="margin:0 0 10px;"><strong>Zelle:</strong> viomar.g@gmail.com<br><span style="font-size:14px;">Shows as Viomar G&uuml;erere</span></p>
             <p style="margin:0 0 14px;"><strong>Venmo:</strong> <a href="https://venmo.com/u/Viomar-Guerere" style="color:#D17D44;font-weight:bold;">@Viomar-Guerere</a></p>
-            <p style="margin:0;">Please include your name in the payment note: <strong>{{student_name}}</strong></p>
+            <p style="margin:0 0 14px;"><strong>Card:</strong> <a href="https://www.violadoula.com/hypnobirthing-class?pay=1" style="color:#D17D44;font-weight:bold;">Pay online</a><br><span style="font-size:14px;">{{card_deposit_total}} for the deposit or {{card_full_total}} in full, including a {{card_fee_percent}} card processing fee</span></p>
+            <p style="margin:0;">For Zelle or Venmo, please include your name in the payment note: <strong>{{student_name}}</strong></p>
           </td>
         </tr>
       </table>
@@ -97,7 +99,7 @@
   <tr>
     <td style="padding:24px 32px 0;">
       <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:normal;color:#D17D44;">What happens next</h2>
-      <p style="margin:0 0 16px;">Once I receive your deposit, I'll email you to confirm your spot and send the Zoom link. Your deposit goes toward the {{fee}} class fee; the remaining {{balance}} is due by the first class on {{first_class}}.</p>
+      <p style="margin:0 0 16px;">Once I receive your payment, I'll email you to confirm your spot and send the Zoom link. If you pay the {{deposit}} deposit, it goes toward the {{fee}} class fee, and the remaining {{balance}} is due by the first class on {{first_class}}.</p>
       <p style="margin:0 0 24px;">Questions? Just reply to this email, or call or text me at <a href="tel:+13463808476" style="color:#D17D44;">(346) 380-8476</a>.</p>
       <p style="margin:0;">With love,<br><span style="font-family:Georgia,'Times New Roman',serif;font-size:24px;color:#D17D44;">Vio</span></p>
     </td>

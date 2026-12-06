@@ -1,11 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Heart, Baby } from 'lucide-react';
+import { Check, Heart, Baby, CreditCard } from 'lucide-react';
 import { SectionDivider } from './DecorativeElements';
 import { scrollToContact, SERVICES, trackButtonClick } from '../utils/navigation';
+import {
+  CARD_FEE_PERCENT,
+  checkoutFormAction,
+  formatUsd,
+  isCardPaymentEnabled,
+  withCardFee,
+  type CheckoutItem
+} from '../utils/checkout';
+
+// Charged by the checkout server as Stripe product prod_VSA1tUBSJ6cZdH's default price
+const DOULA_DEPOSIT = 1000;
 
 const Services: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Force rebuild
 
   const packages = [
@@ -123,7 +134,7 @@ const Services: React.FC = () => {
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
               <div className="space-y-2">
-                <div className="text-lg font-semibold text-coral-300">50% Deposit</div>
+                <div className="text-lg font-semibold text-coral-300">$1,000 Deposit</div>
                 <div className="text-sm text-gray-600">At contract signing</div>
               </div>
               <div className="space-y-2">
@@ -135,6 +146,21 @@ const Services: React.FC = () => {
                 <div className="text-sm text-gray-600">By 36 weeks gestation</div>
               </div>
             </div>
+            {isCardPaymentEnabled && (
+              <form action={checkoutFormAction} method="POST" className="mt-8 space-y-3">
+                <input type="hidden" name="item" value={'doula_deposit' satisfies CheckoutItem} />
+                <input type="hidden" name="lang" value={i18n.language?.startsWith('es') ? 'es' : 'en'} />
+                <p className="text-gray-600">{t('services.deposit_prompt')}</p>
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-coral-300 hover:bg-coral-200 text-white font-medium transition-colors"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  {t('services.pay_deposit', { total: formatUsd(withCardFee(DOULA_DEPOSIT)) })}
+                </button>
+                <p className="text-xs text-gray-600">{t('services.card_fee_note', { percent: CARD_FEE_PERCENT })}</p>
+              </form>
+            )}
           </div>
 
           <button 

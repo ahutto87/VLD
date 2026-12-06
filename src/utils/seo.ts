@@ -291,10 +291,28 @@ export const seoConfigs: Record<string, Record<'en' | 'es', SEOConfig>> = {
       lang: 'es'
     }
   },
+  'payment-success': {
+    en: {
+      title: 'Payment Received | Vio La Doula',
+      description: 'Thank you! Your payment to Vio La Doula was received.',
+      keywords: [],
+      ogType: 'website',
+      noindex: true,
+      lang: 'en'
+    },
+    es: {
+      title: 'Pago Recibido | Vio La Doula',
+      description: '¡Gracias! Recibí tu pago a Vio La Doula.',
+      keywords: [],
+      ogType: 'website',
+      noindex: true,
+      lang: 'es'
+    }
+  },
   'hypnobirthing-class': {
     en: {
       title: 'Online HypnoBirthing® Group Class | Register | Vio La Doula',
-      description: 'Register for an online HypnoBirthing® group class with certified educator Vio. Wednesdays, November 4 – December 9, 2026, 6:30–9:00 PM Central via Zoom. $350 per couple; a $100 deposit reserves your spot.',
+      description: 'Register for an online HypnoBirthing® group class with certified educator Vio. Wednesdays, February 3 – March 3, 2027, 6:00–9:00 PM Central via Zoom. $350 per couple; a $100 deposit reserves your spot.',
       keywords: [
         'online HypnoBirthing class',
         'HypnoBirthing group class',
@@ -309,7 +327,7 @@ export const seoConfigs: Record<string, Record<'en' | 'es', SEOConfig>> = {
     },
     es: {
       title: 'Clase Grupal de HypnoBirthing® en Línea | Inscripción | Vio La Doula',
-      description: 'Inscríbete en la clase grupal de HypnoBirthing® en línea con la educadora certificada Vio. Miércoles, del 4 de noviembre al 9 de diciembre de 2026, de 6:30 a 9:00 p. m. (hora del centro) por Zoom. $350 por pareja; un depósito de $100 reserva tu lugar.',
+      description: 'Inscríbete en la clase grupal de HypnoBirthing® en línea con la educadora certificada Vio. Miércoles, del 3 de febrero al 3 de marzo de 2027, de 6:00 a 9:00 p. m. (hora del centro) por Zoom. $350 por pareja; un depósito de $100 reserva tu lugar.',
       keywords: [
         'clase de HypnoBirthing en línea',
         'clase grupal de HypnoBirthing',
@@ -363,7 +381,8 @@ export const pagePaths = {
   subscribe: '/subscribe',
   terms: '/terms-of-service',
   privacy: '/privacy-policy',
-  'hypnobirthing-class': '/hypnobirthing-class'
+  'hypnobirthing-class': '/hypnobirthing-class',
+  'payment-success': '/payment-success'
 } as const;
 
 export type PageKey = keyof typeof pagePaths;
