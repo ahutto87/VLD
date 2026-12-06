@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Globe,
@@ -11,31 +11,32 @@ import {
   Users,
   Wallet,
   CheckCircle,
-  Copy,
-  Check,
   ExternalLink,
-  Send,
-  CreditCard,
+  Lock,
   Sparkles,
-  BookOpen
+  BookOpen,
+  Package
 } from 'lucide-react';
 import SEOHead from './SEOHead';
 import NewsletterSignup from './NewsletterSignup';
-import { sendClassRegistration, type ClassRegistrationData } from '../utils/emailService';
 import {
   HYPNOBIRTHING_CLASS,
   getClassDetails,
   isClassRegistrationOpen,
+  loadClassDraft,
+  saveClassDraft,
   toClassLanguage
 } from '../utils/hypnobirthingClass';
 import {
   CARD_FEE_PERCENT,
-  checkoutFormAction,
+  classRegistrationUrl,
   formatUsd,
   isCardPaymentEnabled,
   withCardFee,
   type CheckoutItem
 } from '../utils/checkout';
+
+type ClassPaymentItem = Extract<CheckoutItem, 'hypnobirthing_class_deposit' | 'hypnobirthing_class_full'>;
 
 interface FormValues {
   fullName: string;
@@ -43,17 +44,12 @@ interface FormValues {
   phone: string;
   dueDate: string;
   partnerName: string;
-  firstBaby: ClassRegistrationData['firstBaby'];
-  birthPlace: ClassRegistrationData['birthPlace'];
+  firstBaby: '' | 'yes' | 'no';
+  birthPlace: '' | 'hospital' | 'birth_center' | 'home' | 'unsure';
   message: string;
+  payment: ClassPaymentItem | '';
   acceptTerms: boolean;
   company: string; // honeypot — hidden from people, filled in by bots
-}
-
-interface Registration {
-  fullName: string;
-  email: string;
-  welcomeSent: boolean;
 }
 
 const todayIso = () => {
@@ -90,104 +86,64 @@ const Field: React.FC<FieldProps> = ({ id, label, required, hint, error, childre
   );
 };
 
-const CopyButton: React.FC<{ value: string }> = ({ value }) => {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // In-app browsers (e.g. Instagram's) can block the Clipboard API; fall back to
-      // the legacy copy command. If that fails too, the value is on screen to copy by hand.
-      const textarea = document.createElement('textarea');
-      textarea.value = value;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      const copiedWithFallback = document.execCommand('copy');
-      textarea.remove();
-      if (!copiedWithFallback) return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-coral-200 bg-cream-50 text-sm font-medium text-terracotta hover:bg-cream-100 transition-colors flex-shrink-0"
-    >
-      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-      {copied ? t('hb_class.success.copied') : t('hb_class.success.copy')}
-    </button>
-  );
-};
-
 const HypnobirthingClassPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const language = toClassLanguage(i18n.language);
   const isSpanish = language === 'es';
   const details = getClassDetails(language);
-  const { zelle, venmo } = HYPNOBIRTHING_CLASS;
   const isOpen = isClassRegistrationOpen();
-  // ?pay=1 (linked from the welcome email) shows the payment options without the form
-  const [searchParams] = useSearchParams();
-  const isPayView = searchParams.has('pay');
 
-  const [registration, setRegistration] = useState<Registration | null>(null);
   const [submitError, setSubmitError] = useState(false);
-  const successRef = useRef<HTMLDivElement>(null);
+  // Stays true while the browser leaves for Stripe's page, so the button can't be pressed twice
+  const [redirecting, setRedirecting] = useState(false);
 
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting }
   } = useForm<FormValues>({
-    defaultValues: { firstBaby: '', birthPlace: '' }
+    // A parent who backs out of Stripe's page comes back to the answers they gave
+    defaultValues: { firstBaby: '', birthPlace: '', payment: '', ...loadClassDraft<FormValues>(), company: '' }
   });
+  const selectedPayment = watch('payment');
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    if (registration) {
-      successRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [registration]);
-
+  // The registration travels with the payment: the checkout server creates Stripe's payment
+  // page, and only sends the registration emails once Stripe confirms the payment
   const onSubmit = async (values: FormValues) => {
     setSubmitError(false);
-    const fullName = values.fullName.trim();
-    const email = values.email.trim();
-
-    // Bots fill the hidden honeypot field; show success without sending anything
-    if (values.company) {
-      setRegistration({ fullName, email, welcomeSent: true });
-      return;
-    }
-
-    const { registered, welcomeSent } = await sendClassRegistration({
-      fullName,
-      email,
-      phone: values.phone.trim(),
-      dueDate: values.dueDate,
-      partnerName: values.partnerName.trim(),
-      firstBaby: values.firstBaby,
-      birthPlace: values.birthPlace,
-      message: values.message.trim(),
-      language
-    });
-
-    if (!registered) {
+    try {
+      const response = await fetch(classRegistrationUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...values,
+          item: values.payment,
+          lang: language,
+          // Wording for the welcome email, in the parent's language
+          emailSubject: t('hb_class.email.welcome_subject'),
+          classDates: details.dates,
+          classTime: details.time,
+          firstClass: details.firstClass,
+          fee: details.fee,
+          deposit: details.deposit,
+          balance: details.balance,
+          materialsNote: details.materialsNote
+        })
+      });
+      if (!response.ok) throw new Error(`Registration failed: ${response.status}`);
+      const { url } = (await response.json()) as { url: string };
+      saveClassDraft({ ...values, company: '' });
+      setRedirecting(true);
+      window.location.assign(url);
+    } catch (error) {
+      console.error('❌ Class registration failed:', error);
       setSubmitError(true);
-      return;
     }
-    setRegistration({ fullName, email, welcomeSent });
   };
 
   const detailItems = [
@@ -196,38 +152,32 @@ const HypnobirthingClassPage: React.FC = () => {
     { icon: Sparkles, text: t('hb_class.page.format') },
     { icon: Video, text: t('hb_class.page.online') },
     { icon: Users, text: t('hb_class.page.fee', { fee: details.fee }) },
-    {
-      icon: Wallet,
-      text: t(isCardPaymentEnabled ? 'hb_class.page.deposit_card' : 'hb_class.page.deposit', { deposit: details.deposit })
-    }
-  ];
-
-  // Card totals include the processing fee the checkout server adds
-  const cardOptions: { item: CheckoutItem; label: string }[] = [
-    {
-      item: 'hypnobirthing_class_deposit',
-      label: t('hb_class.success.pay_card_deposit', {
-        deposit: details.deposit,
-        total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.deposit))
-      })
-    },
-    {
-      item: 'hypnobirthing_class_full',
-      label: t('hb_class.success.pay_card_full', {
-        fee: details.fee,
-        total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee))
-      })
-    }
+    { icon: Wallet, text: t('hb_class.page.deposit', { deposit: details.deposit }) },
+    ...(details.materialsNote ? [{ icon: Package, text: details.materialsNote }] : [])
   ];
 
   const steps = [
-    t('hb_class.page.step_1'),
-    t(isCardPaymentEnabled ? 'hb_class.page.step_2_card' : 'hb_class.page.step_2', {
-      deposit: details.deposit,
-      fee: details.fee
-    }),
-    t('hb_class.page.step_3')
+    t('hb_class.page.step_1', { deposit: details.deposit, fee: details.fee }),
+    t('hb_class.page.step_2'),
+    t('hb_class.page.step_3', { balance: details.balance })
   ];
+
+  const paymentOptions: { item: ClassPaymentItem; title: string; hint: string; amount: number }[] = [
+    {
+      item: 'hypnobirthing_class_deposit',
+      title: t('hb_class.form.payment_deposit', { deposit: details.deposit }),
+      hint: t('hb_class.form.payment_deposit_hint', { balance: details.balance }),
+      amount: HYPNOBIRTHING_CLASS.deposit
+    },
+    {
+      item: 'hypnobirthing_class_full',
+      title: t('hb_class.form.payment_full', { fee: details.fee }),
+      hint: t('hb_class.form.payment_full_hint'),
+      amount: HYPNOBIRTHING_CLASS.fee
+    }
+  ];
+
+  const busy = isSubmitting || redirecting;
 
   const renderForm = () => (
     <div className="card">
@@ -327,7 +277,7 @@ const HypnobirthingClassPage: React.FC = () => {
           <textarea
             id="hb-message"
             rows={4}
-            maxLength={2000}
+            maxLength={500}
             placeholder={t('hb_class.form.message_placeholder')}
             className={`${inputClass(false)} resize-none`}
             {...register('message')}
@@ -339,6 +289,40 @@ const HypnobirthingClassPage: React.FC = () => {
           <label htmlFor="hb-company">Company</label>
           <input id="hb-company" type="text" tabIndex={-1} autoComplete="off" {...register('company')} />
         </div>
+
+        <fieldset>
+          <legend className="block text-sm font-semibold text-terracotta mb-1.5">
+            {t('hb_class.form.payment_title')} *
+          </legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {paymentOptions.map(({ item, title, hint, amount }) => (
+              <label
+                key={item}
+                className={`flex items-start gap-3 rounded-2xl border p-4 cursor-pointer transition-colors ${
+                  selectedPayment === item ? 'border-coral-300 bg-cream-100' : 'border-coral-200 bg-white/80 hover:bg-cream-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  value={item}
+                  className="mt-1 w-4 h-4 accent-coral-300 cursor-pointer"
+                  {...register('payment', { required: t('hb_class.form.errors.payment') })}
+                />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-terracotta">{title}</span>
+                  <span className="block text-sm font-semibold text-coral-300">
+                    {t('hb_class.form.payment_total', { total: formatUsd(withCardFee(amount)) })}
+                  </span>
+                  <span className="block text-xs text-terracotta/70 mt-1">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {errors.payment && <p className="mt-1 text-sm text-red-600">{errors.payment.message}</p>}
+          <p className="mt-2 text-xs text-terracotta/70 leading-relaxed">
+            {t('hb_class.form.payment_fee_note', { percent: CARD_FEE_PERCENT })}
+          </p>
+        </fieldset>
 
         <div>
           <label className="flex items-start gap-3 cursor-pointer">
@@ -363,9 +347,6 @@ const HypnobirthingClassPage: React.FC = () => {
           {errors.acceptTerms && <p className="mt-1 text-sm text-red-600">{errors.acceptTerms.message}</p>}
         </div>
 
-        <p className="text-xs text-terracotta/70 leading-relaxed">
-          {t(isCardPaymentEnabled ? 'hb_class.form.no_payment_card' : 'hb_class.form.no_payment')}
-        </p>
 
         {submitError && (
           <p role="alert" className="text-sm text-red-600">{t('hb_class.form.errors.submit')}</p>
@@ -373,17 +354,17 @@ const HypnobirthingClassPage: React.FC = () => {
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={busy}
           className="w-full btn-primary flex items-center justify-center gap-2 text-lg py-4 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? (
+          {busy ? (
             <>
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
               <span>{t('hb_class.form.submitting')}</span>
             </>
           ) : (
             <>
-              <Send className="w-4 h-4" />
+              <Lock className="w-4 h-4" />
               <span>{t('hb_class.form.submit')}</span>
             </>
           )}
@@ -392,110 +373,17 @@ const HypnobirthingClassPage: React.FC = () => {
     </div>
   );
 
-  const paymentIntro = t(isCardPaymentEnabled ? 'hb_class.success.intro_card' : 'hb_class.success.intro', {
-    deposit: details.deposit,
-    fee: details.fee
-  });
-
-  const paymentNext = t('hb_class.success.next', {
-    deposit: details.deposit,
-    fee: details.fee,
-    balance: details.balance,
-    firstClass: details.firstClass
-  });
-
-  const renderPaymentOptions = () => (
-    <div className="space-y-3 mb-6">
-      {isCardPaymentEnabled && (
-        <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 space-y-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">
-              {t('hb_class.success.card_label')}
-            </p>
-            <p className="text-xs text-terracotta/70">
-              {t('hb_class.success.card_hint', { percent: CARD_FEE_PERCENT })}
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            {cardOptions.map(({ item, label }) => (
-              <form key={item} action={checkoutFormAction} method="POST" className="flex-1">
-                <input type="hidden" name="item" value={item} />
-                <input type="hidden" name="lang" value={language} />
-                <button
-                  type="submit"
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors"
-                >
-                  <CreditCard className="w-4 h-4 flex-shrink-0" />
-                  {label}
-                </button>
-              </form>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Zelle</p>
-          <p className="text-lg font-semibold text-terracotta break-words">{zelle.email}</p>
-          <p className="text-xs text-terracotta/70">{t('hb_class.success.zelle_hint', { name: zelle.name })}</p>
-        </div>
-        <CopyButton value={zelle.email} />
-      </div>
-
-      <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Venmo</p>
-          <p className="text-lg font-semibold text-terracotta whitespace-nowrap">@{venmo.handle}</p>
-        </div>
-        <a
-          href={venmo.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors flex-shrink-0"
-        >
-          {t('hb_class.success.open_venmo')}
-          <ExternalLink className="w-4 h-4" />
-        </a>
-      </div>
-    </div>
-  );
-
-  const renderSuccess = (result: Registration) => (
-    <div ref={successRef} className="card scroll-mt-6" role="status">
-      <CheckCircle className="w-12 h-12 text-sage-300 mx-auto mb-4" />
-      <h2 className="text-3xl font-bold text-terracotta text-center mb-3">
-        {t('hb_class.success.title', { name: result.fullName.split(/\s+/)[0] })}
-      </h2>
-      <p className="text-terracotta text-center mb-6">{paymentIntro}</p>
-
-      {renderPaymentOptions()}
-
-      <p className="text-terracotta font-semibold mb-4">
-        {t('hb_class.success.note', { name: result.fullName })}
-      </p>
-      <p className="text-terracotta leading-relaxed mb-6">{paymentNext}</p>
-      <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
-        {result.welcomeSent
-          ? t('hb_class.success.email_sent', { email: result.email })
-          : t('hb_class.success.email_failed')}
-      </p>
-    </div>
-  );
-
-  const renderPay = () => (
-    <div className="card">
-      <h2 className="text-3xl font-bold text-terracotta text-center mb-3">{t('hb_class.pay.title')}</h2>
-      <p className="text-terracotta text-center mb-6">{paymentIntro}</p>
-      {renderPaymentOptions()}
-      <p className="text-terracotta font-semibold mb-4">{t('hb_class.pay.note')}</p>
-      <p className="text-terracotta leading-relaxed mb-6">{paymentNext}</p>
-      <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
-        {t('hb_class.pay.not_registered')}{' '}
-        <Link to="/hypnobirthing-class" className="font-semibold underline underline-offset-2 hover:text-coral-200">
-          {t('hb_class.pay.register_link')}
-        </Link>
-      </p>
+  // Without the checkout server (VITE_CHECKOUT_SERVER_URL), enrollment can't take the deposit
+  const renderUnavailable = () => (
+    <div className="card text-center space-y-3">
+      <h2 className="text-3xl font-bold text-terracotta">{t('hb_class.unavailable.title')}</h2>
+      <p className="text-terracotta">{t('hb_class.unavailable.message')}</p>
+      <a
+        href="mailto:violadoula@gmail.com"
+        className="inline-block font-semibold text-terracotta underline underline-offset-2 hover:text-coral-200"
+      >
+        violadoula@gmail.com
+      </a>
     </div>
   );
 
@@ -596,13 +484,7 @@ const HypnobirthingClassPage: React.FC = () => {
             </div>
 
             <div className="lg:row-span-2">
-              {!isOpen
-                ? renderClosed()
-                : registration
-                  ? renderSuccess(registration)
-                  : isPayView
-                    ? renderPay()
-                    : renderForm()}
+              {!isOpen ? renderClosed() : isCardPaymentEnabled ? renderForm() : renderUnavailable()}
             </div>
 
             <div className="card">

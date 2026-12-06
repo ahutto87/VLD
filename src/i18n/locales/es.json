@@ -293,8 +293,8 @@
   },
   "payment_success": {
     "title": "¡Gracias, tu pago se realizó con éxito!",
-    "class": "Recibí tu depósito de {{deposit}} para la clase grupal de HypnoBirthing®. Te enviaré un correo para confirmar tu lugar junto con el enlace de Zoom. El saldo restante de {{balance}} se paga antes de la primera clase, el {{firstClass}}.",
-    "class_full": "Recibí tu pago de {{fee}} para la clase grupal de HypnoBirthing®. ¡Todo listo! Te enviaré un correo para confirmar tu lugar junto con el enlace de Zoom antes de la primera clase, el {{firstClass}}.",
+    "class": "¡Todo listo! Tu depósito de {{deposit}} reservó tu lugar en la clase grupal de HypnoBirthing®, y tu correo de confirmación va en camino. Por favor envía el saldo restante de {{balance}} por Zelle ({{zelle}}) o Venmo (@{{venmo}}) antes de la primera clase, el {{firstClass}}.",
+    "class_full": "¡Todo listo! Tu lugar en la clase grupal de HypnoBirthing® está pagado por completo, y tu correo de confirmación va en camino. Te enviaré el enlace de Zoom antes de la primera clase, el {{firstClass}}.",
     "doula": "Recibí tu depósito de $1,000 y tu acompañamiento de doula está reservado. Me pondré en contacto pronto para planear nuestra primera visita prenatal. El resto de tu paquete se paga antes de las 36 semanas de embarazo.",
     "generic": "Recibí tu pago. Me pondré en contacto contigo pronto.",
     "receipt": "Stripe te enviará un recibo por correo electrónico.",
@@ -315,17 +315,19 @@
       "details_title": "Detalles de la clase",
       "online": "En línea por Zoom",
       "fee": "{{fee}} por pareja (tú + tu acompañante de parto)",
-      "deposit": "Un depósito de {{deposit}} por Zelle o Venmo reserva tu lugar",
-      "deposit_card": "Un depósito de {{deposit}} reserva tu lugar, o puedes pagar el total. Paga por Zelle, Venmo o con tarjeta",
+      "deposit": "Un depósito de {{deposit}} con tarjeta reserva tu lugar. Paga el resto por Zelle o Venmo antes de la primera clase",
       "format": "5 clases semanales de 2.5 a 3 horas cada una",
       "limited": "Cupo limitado.",
       "includes_title": "Incluido con tu clase",
-      "includes": ["El libro oficial de HypnoBirthing® y el cuaderno de trabajo para padres", "Grabaciones de relajación guiada", "Afirmaciones de HypnoBirthing®"],
+      "includes": [
+        "El libro oficial de HypnoBirthing® y el cuaderno de trabajo para padres",
+        "Grabaciones de relajación guiada",
+        "Afirmaciones de HypnoBirthing®"
+      ],
       "steps_title": "Cómo reservar tu lugar",
-      "step_1": "Llena el formulario de inscripción. Toma alrededor de un minuto.",
-      "step_2": "Envía tu depósito de {{deposit}} por Zelle o Venmo. Verás las instrucciones de inmediato y te enviaré una copia por correo.",
-      "step_2_card": "Paga tu depósito de {{deposit}}, o el total de {{fee}}, con tarjeta, Zelle o Venmo. Verás las opciones de inmediato y te enviaré por correo los datos de Zelle y Venmo.",
-      "step_3": "En cuanto reciba tu pago, te confirmaré tu lugar por correo y te enviaré el enlace de Zoom."
+      "step_1": "Llena el formulario de inscripción y elige pagar el depósito de {{deposit}} o el total de {{fee}}.",
+      "step_2": "Paga de forma segura con tarjeta a través de Stripe. Tu lugar queda reservado en cuanto se realiza tu pago, y tu correo de confirmación llega de inmediato.",
+      "step_3": "¿Pagaste el depósito? Envía el saldo restante de {{balance}} por Zelle o Venmo antes de la primera clase. Te enviaré el enlace de Zoom antes de comenzar."
     },
     "form": {
       "title": "Inscríbete en la clase",
@@ -350,45 +352,32 @@
       "optional": "(opcional)",
       "message": "¿Preguntas o algo que quieras que sepa?",
       "message_placeholder": "Cuéntame lo que me ayude a acompañarte mejor",
+      "payment_title": "Pago",
+      "payment_deposit": "Depósito de {{deposit}}",
+      "payment_deposit_hint": "Reserva tu lugar. Paga el saldo restante de {{balance}} por Zelle o Venmo antes de la primera clase.",
+      "payment_full": "Total de {{fee}}",
+      "payment_full_hint": "No queda nada por pagar después.",
+      "payment_total": "{{total}} con tarjeta",
+      "payment_fee_note": "Los pagos con tarjeta incluyen un cargo del {{percent}} por procesamiento. Pagarás en la página segura de Stripe, y tu inscripción se envía en cuanto se realiza tu pago.",
       "agree_prefix": "Acepto los",
       "terms_link": "Términos de Servicio",
       "and": "y la",
       "privacy_link": "Política de Privacidad",
-      "no_payment": "No se cobra ningún pago en este sitio. Me enviarás tu depósito directamente por Zelle o Venmo.",
-      "no_payment_card": "Todavía no se cobra ningún pago. Después de inscribirte, puedes pagar tu depósito o el total con tarjeta, Zelle o Venmo.",
-      "submit": "Inscribirme y ver instrucciones de depósito",
-      "submitting": "Inscribiendo...",
+      "submit": "Continuar al pago seguro",
+      "submitting": "Abriendo el pago seguro...",
       "errors": {
         "required": "Este campo es obligatorio.",
         "email": "Por favor ingresa un correo electrónico válido.",
         "phone": "Por favor ingresa un número de teléfono válido.",
         "due_date": "Por favor ingresa una fecha de parto futura.",
         "consent": "Por favor acepta los Términos de Servicio y la Política de Privacidad.",
-        "submit": "No se pudo enviar tu inscripción. Por favor intenta de nuevo o escribe a violadoula@gmail.com."
+        "submit": "No pudimos abrir la página de pago. Por favor intenta de nuevo o escribe a violadoula@gmail.com.",
+        "payment": "Por favor elige cuánto quieres pagar."
       }
     },
-    "success": {
-      "title": "¡Ya casi estás, {{name}}!",
-      "intro": "Para reservar tu lugar, envía tu depósito de {{deposit}} por cualquiera de estas opciones:",
-      "intro_card": "Para reservar tu lugar, paga tu depósito de {{deposit}} o el total de {{fee}} por cualquiera de estas opciones:",
-      "card_label": "Tarjeta de crédito o débito",
-      "card_hint": "Pago seguro con Stripe. Los totales con tarjeta incluyen un cargo del {{percent}} por procesamiento. Zelle y Venmo no tienen cargo.",
-      "pay_card_deposit": "Depósito de {{deposit}} · {{total}}",
-      "pay_card_full": "Total de {{fee}} · {{total}}",
-      "zelle_hint": "Aparece como {{name}}",
-      "open_venmo": "Abrir Venmo",
-      "copy": "Copiar",
-      "copied": "¡Copiado!",
-      "note": "Por favor incluye tu nombre en la nota del pago: {{name}}",
-      "next": "En cuanto reciba tu pago, te enviaré un correo confirmando tu lugar junto con el enlace de Zoom. Si pagas el depósito de {{deposit}}, se aplica al costo de {{fee}} de la clase, y el saldo restante de {{balance}} se paga antes de la primera clase, el {{firstClass}}.",
-      "email_sent": "También te envié estas instrucciones a {{email}}. Si no las ves, revisa tu carpeta de spam.",
-      "email_failed": "Por favor guarda estas instrucciones. No pude enviarte una copia por correo, pero recibí tu inscripción."
-    },
-    "pay": {
-      "title": "Paga tu lugar",
-      "note": "¿Pagas por Zelle o Venmo? Por favor incluye tu nombre completo en la nota del pago.",
-      "not_registered": "¿Todavía no te inscribes?",
-      "register_link": "Inscríbete primero"
+    "unavailable": {
+      "title": "La inscripción en línea no está disponible en este momento",
+      "message": "Para reservar tu lugar, escríbeme y te ayudo a inscribirte."
     },
     "closed": {
       "title": "Las inscripciones para esta clase están cerradas",
@@ -396,11 +385,7 @@
       "contact": "¿Tienes preguntas? Contáctame"
     },
     "email": {
-      "welcome_subject": "¡Ya casi estás! Reserva tu lugar en la clase de HypnoBirthing®"
-    },
-    "confirmation": {
-      "subject": "¡Tu lugar está reservado! Clase grupal de HypnoBirthing®",
-      "body": "Hola {{name}},\n\nRecibí tu pago. ¡Gracias! Tu lugar en la clase grupal de HypnoBirthing® está oficialmente reservado.\n\nDetalles de la clase:\n• {{dates}}\n• {{time}}\n• Enlace de Zoom: [AGREGAR ENLACE DE ZOOM]\n\nSi pagaste el depósito de {{deposit}}, el saldo restante de {{balance}} se paga antes de la primera clase, el {{firstClass}}, por Zelle ({{zelleEmail}}) o Venmo (@{{venmoHandle}}).\n\n¡Me emociona mucho comenzar este camino contigo!\n\nCon cariño,\nVio"
+      "welcome_subject": "¡Todo listo! Tu lugar en la clase de HypnoBirthing® está reservado"
     }
   }
 }

@@ -1,15 +1,28 @@
 # EmailJS templates: HypnoBirthing® group class
 
-The registration page at `/hypnobirthing-class` sends two emails through EmailJS
+Parents enroll on `/hypnobirthing-class` by paying the $100 deposit or the full
+$350 by card. Once Stripe confirms the payment, the checkout server
+([server/server.js](../server/server.js)) sends two emails through EmailJS
 (service `service_kd7nnoj`):
 
 | Template ID | Sent to | Purpose | File |
 |---|---|---|---|
-| `class_signup_template` | Vio | New registration; watch for the payment, then send the confirmation | `class-registration.html` |
-| `class_welcome_template` | Registrant | Welcome + payment instructions: $100 deposit or $350 in full, by Zelle, Venmo, or card | `class-welcome.html` |
+| `class_signup_template` | Vio | New paid registration: amount paid, balance to watch for, registration details | `class-registration.html` |
+| `class_welcome_template` | Registrant | "You're in" confirmation: class details, payment received, Zelle/Venmo for any balance, materials note | `class-welcome.html` |
 
-**Create both templates before deploying the page.** Until they exist, every
-registration fails with an on-page error and no emails are sent.
+Nothing is sent for someone who fills in the form but doesn't pay.
+
+**The server needs EmailJS's private key to send these.**
+
+1. In EmailJS → **Account → Security**, turn on **Allow EmailJS API for
+   non-browser applications**. Leave **Use Private Key** off: the website's
+   contact forms still send from the browser with the public key.
+2. Copy the **Private Key** from Account → General (API keys) into the checkout
+   server's `EMAILJS_PRIVATE_KEY` environment variable (on Render: Environment).
+
+If the private key is missing or wrong, Vio's email fails, the webhook answers
+Stripe with an error, and Stripe retries it for up to 3 days. The failure shows
+in the server logs and under the webhook's event deliveries in Stripe.
 
 These bring the account to 5 templates. The EmailJS Free plan allows 2 and
 Personal allows 6.
@@ -44,16 +57,14 @@ real email.
 
 | Field | Value |
 |---|---|
-| Subject | `New class registration: {{student_name}} - watch for their payment` |
+| Subject | `Paid class registration: {{student_name}} ({{amount_paid}} {{payment_label}})` |
 | To Email | `violadoula@gmail.com` |
 | From Name | `Vio La Doula Website` |
 | Reply To | `{{student_email}}` |
 | Content | `class-registration.html` |
 
-Reply To is the registrant, so Vio can hit Reply to answer them. The **Send
-confirmation email** button opens a pre-written "your spot is reserved" email
-in the registrant's language. It has a `[ADD ZOOM LINK]` placeholder for Vio
-to replace before sending.
+Reply To is the registrant, so Vio can hit Reply to send them the Zoom link.
+The email links to the payment in the Stripe Dashboard.
 
 ### `class_welcome_template` (to the registrant)
 
@@ -65,33 +76,32 @@ to replace before sending.
 | Reply To | `violadoula@gmail.com` |
 | Content | `class-welcome.html` |
 
-The template holds both languages. The site sends `is_spanish` (`true` or
-`false`), which picks the Spanish or English half. In the dashboard's "Test It"
-form, leave `is_spanish` empty to preview English, or enter any text to preview
-Spanish.
+The template holds both languages. The server sends `is_spanish` (`true` or
+`false`), which picks the Spanish or English half, and `paid_in_full`, which
+picks the "paid in full" or "deposit + balance" payment box. In the dashboard's
+"Test It" form, leave a flag empty for false, or enter any text for true.
 
 ## Things to know
 
 - **Payment details live in the welcome template itself.** The Zelle address
-  and Venmo handle/link are typed into `class-welcome.html` rather than sent
-  from the website. The EmailJS public key is visible in the site's JavaScript,
-  so anything sent from the site can be forged. Keeping payment details out of
-  the variables means nobody can send an email from Vio's account that points
-  deposits somewhere else. If they change, update `class-welcome.html` (and
-  re-paste it into EmailJS) **and** `src/utils/hypnobirthingClass.ts`.
-- **Card payments:** the welcome email's "Pay online" link goes to
-  `/hypnobirthing-class?pay=1` (`&lang=es` in the Spanish half), which shows
-  the card, Zelle, and Venmo options without the registration form. The card
-  totals (`card_deposit_total`, `card_full_total`) and `card_fee_percent` are
-  sent by the site, worked out from `src/utils/checkout.ts`, so they follow
-  the fee rate. Card payments show up in the Stripe Dashboard, not in these
-  emails.
+  and Venmo handle/link are typed into `class-welcome.html` rather than sent as
+  variables, so no request to EmailJS can point balances somewhere else. If they
+  change, update `class-welcome.html` (and re-paste it into EmailJS) **and**
+  `src/utils/hypnobirthingClass.ts`.
+- **Where the wording comes from:** class dates, time, fee, deposit, balance,
+  the materials note, and the welcome subject come from the site
+  (`src/utils/hypnobirthingClass.ts` and `hb_class.email.welcome_subject` in
+  the locale files), in the parent's language. The form passes them to the
+  server with the payment, and they're stored on the Stripe payment.
+  `amount_paid` is what Stripe actually charged.
 - **New cohort:** update `src/utils/hypnobirthingClass.ts` (dates, first class
-  start time, fee, deposit) and the dates in the `hypnobirthing-class` entry of
-  `src/utils/seo.ts`. The templates don't need to change.
-- **Security:** in EmailJS → Account → Security, restrict requests to the
-  `violadoula.com` domain if the plan allows it. This keeps other websites from
-  using the public key.
+  start time, fee, deposit, materials note) and the dates in the
+  `hypnobirthing-class` entry of `src/utils/seo.ts`. The templates don't need
+  to change.
+- **Security:** in EmailJS → Account → Security, you can restrict browser
+  requests to the `violadoula.com` domain if the plan allows it. This keeps
+  other websites from using the public key. If the class emails then stop
+  arriving, check that the restriction doesn't also block the server.
 - Body text uses a deeper brown (`#7A4526`) than the site's terracotta so
   payment instructions stay readable in email clients; headings and accents
   use the brand terracotta (`#D17D44`).

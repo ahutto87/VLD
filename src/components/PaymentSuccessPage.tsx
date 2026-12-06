@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle, Mail } from 'lucide-react';
 import SEOHead from './SEOHead';
-import { getClassDetails, toClassLanguage } from '../utils/hypnobirthingClass';
+import { HYPNOBIRTHING_CLASS, clearClassDraft, getClassDetails, toClassLanguage } from '../utils/hypnobirthingClass';
 import type { CheckoutItem } from '../utils/checkout';
 
 // Stripe Checkout returns here after a card payment (success_url in server/server.js),
@@ -16,16 +16,22 @@ const PaymentSuccessPage: React.FC = () => {
   const item = searchParams.get('item') as CheckoutItem | null;
   const classDetails = getClassDetails(language);
 
+  const isClassPayment = item === 'hypnobirthing_class_deposit' || item === 'hypnobirthing_class_full';
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
+    // The enrollment form's saved answers aren't needed once the class is paid for
+    if (isClassPayment) clearClassDraft();
+  }, [isClassPayment]);
 
   const message =
     item === 'hypnobirthing_class_deposit'
       ? t('payment_success.class', {
           deposit: classDetails.deposit,
           balance: classDetails.balance,
-          firstClass: classDetails.firstClass
+          firstClass: classDetails.firstClass,
+          zelle: HYPNOBIRTHING_CLASS.zelle.email,
+          venmo: HYPNOBIRTHING_CLASS.venmo.handle
         })
       : item === 'hypnobirthing_class_full'
         ? t('payment_success.class_full', { fee: classDetails.fee, firstClass: classDetails.firstClass })
@@ -61,6 +67,9 @@ const PaymentSuccessPage: React.FC = () => {
             <CheckCircle className="w-12 h-12 text-sage-300 mx-auto mb-4" />
             <h1 className="text-4xl font-bold text-terracotta mb-4">{t('payment_success.title')}</h1>
             <p className="text-lg text-terracotta leading-relaxed mb-4">{message}</p>
+            {isClassPayment && classDetails.materialsNote && (
+              <p className="text-terracotta leading-relaxed mb-4">{classDetails.materialsNote}</p>
+            )}
             <p className="text-terracotta/80 mb-6">{t('payment_success.receipt')}</p>
             <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
               {t('payment_success.questions')}{' '}
