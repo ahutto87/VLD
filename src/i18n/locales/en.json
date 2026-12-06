@@ -293,8 +293,8 @@
   },
   "payment_success": {
     "title": "Thank you, your payment went through!",
-    "class": "Your {{deposit}} deposit for the HypnoBirthing® group class is in. I'll email you to confirm your spot and send the Zoom link. The remaining {{balance}} is due by the first class on {{firstClass}}.",
-    "class_full": "Your {{fee}} payment for the HypnoBirthing® group class is in, so you're all set! I'll email you to confirm your spot and send the Zoom link before the first class on {{firstClass}}.",
+    "class": "You're in! Your {{deposit}} deposit reserved your spot in the HypnoBirthing® group class, and your confirmation email is on its way. Please send the remaining {{balance}} by Zelle ({{zelle}}) or Venmo (@{{venmo}}) before the first class on {{firstClass}}.",
+    "class_full": "You're in! Your spot in the HypnoBirthing® group class is paid in full, and your confirmation email is on its way. I'll email you the Zoom link before the first class on {{firstClass}}.",
     "doula": "Your $1,000 deposit is in, and your doula support is reserved. I'll reach out soon to plan our first prenatal visit. The rest of your package is due by 36 weeks of pregnancy.",
     "generic": "Your payment was received. I'll be in touch soon.",
     "receipt": "A receipt from Stripe is on its way to your email.",
@@ -315,17 +315,19 @@
       "details_title": "Class details",
       "online": "Online via Zoom",
       "fee": "{{fee}} per couple (you + your birth partner)",
-      "deposit": "A {{deposit}} deposit by Zelle or Venmo reserves your spot",
-      "deposit_card": "A {{deposit}} deposit reserves your spot, or pay in full. Pay by Zelle, Venmo, or card",
+      "deposit": "A {{deposit}} card deposit reserves your spot. Pay the rest by Zelle or Venmo before the first class",
       "format": "5 weekly classes, 2.5 to 3 hours each",
       "limited": "Limited spots available.",
       "includes_title": "Included with your class",
-      "includes": ["The official HypnoBirthing® book & parent workbook", "Guided relaxation recordings", "HypnoBirthing® affirmations"],
+      "includes": [
+        "The official HypnoBirthing® book & parent workbook",
+        "Guided relaxation recordings",
+        "HypnoBirthing® affirmations"
+      ],
       "steps_title": "How to reserve your spot",
-      "step_1": "Fill out the registration form. It takes about a minute.",
-      "step_2": "Send your {{deposit}} deposit by Zelle or Venmo. You'll see the instructions right away, and I'll email you a copy.",
-      "step_2_card": "Pay your {{deposit}} deposit, or the full {{fee}}, by card, Zelle, or Venmo. You'll see the options right away, and I'll email you the Zelle and Venmo details.",
-      "step_3": "Once your payment arrives, I'll confirm your spot by email and send you the Zoom link."
+      "step_1": "Fill out the registration form and choose to pay the {{deposit}} deposit or the full {{fee}}.",
+      "step_2": "Pay securely by card through Stripe. Your spot is reserved as soon as your payment goes through, and your confirmation email arrives right away.",
+      "step_3": "Paid the deposit? Send the remaining {{balance}} by Zelle or Venmo before the first class. I'll email you the Zoom link before we begin."
     },
     "form": {
       "title": "Register for the class",
@@ -350,45 +352,32 @@
       "optional": "(optional)",
       "message": "Questions, or anything you'd like me to know?",
       "message_placeholder": "Share anything that will help me support you",
+      "payment_title": "Payment",
+      "payment_deposit": "{{deposit}} deposit",
+      "payment_deposit_hint": "Reserves your spot. Pay the remaining {{balance}} by Zelle or Venmo before the first class.",
+      "payment_full": "{{fee}} in full",
+      "payment_full_hint": "Nothing left to pay later.",
+      "payment_total": "{{total}} by card",
+      "payment_fee_note": "Card payments include a {{percent}} processing fee. You'll pay on Stripe's secure page, and your registration is sent once your payment goes through.",
       "agree_prefix": "I agree to the",
       "terms_link": "Terms of Service",
       "and": "and",
       "privacy_link": "Privacy Policy",
-      "no_payment": "No payment is taken on this site. You'll send your deposit directly to me by Zelle or Venmo.",
-      "no_payment_card": "No payment is taken yet. After you register, you can pay your deposit or the full fee by card, Zelle, or Venmo.",
-      "submit": "Register & get deposit instructions",
-      "submitting": "Registering...",
+      "submit": "Continue to secure payment",
+      "submitting": "Opening secure payment...",
       "errors": {
         "required": "This field is required.",
         "email": "Please enter a valid email address.",
         "phone": "Please enter a valid phone number.",
         "due_date": "Please enter a due date in the future.",
         "consent": "Please agree to the Terms of Service and Privacy Policy.",
-        "submit": "Your registration couldn't be sent. Please try again, or email violadoula@gmail.com."
+        "submit": "We couldn't open the payment page. Please try again, or email violadoula@gmail.com.",
+        "payment": "Please choose how much you'd like to pay."
       }
     },
-    "success": {
-      "title": "You're almost in, {{name}}!",
-      "intro": "To reserve your spot, send your {{deposit}} deposit with one of these options:",
-      "intro_card": "To reserve your spot, pay your {{deposit}} deposit or the full {{fee}} with one of these options:",
-      "card_label": "Credit or debit card",
-      "card_hint": "Secure checkout with Stripe. Card totals include a {{percent}} processing fee. Zelle and Venmo have no fee.",
-      "pay_card_deposit": "{{deposit}} deposit · {{total}}",
-      "pay_card_full": "{{fee}} in full · {{total}}",
-      "zelle_hint": "Shows as {{name}}",
-      "open_venmo": "Open Venmo",
-      "copy": "Copy",
-      "copied": "Copied!",
-      "note": "Please include your name in the payment note: {{name}}",
-      "next": "Once I receive your payment, I'll email you to confirm your spot and send the Zoom link. If you pay the {{deposit}} deposit, it goes toward the {{fee}} class fee, and the remaining {{balance}} is due by the first class on {{firstClass}}.",
-      "email_sent": "I've also emailed these instructions to {{email}}. If you don't see them, check your spam folder.",
-      "email_failed": "Please save these instructions. I couldn't email you a copy, but your registration was received."
-    },
-    "pay": {
-      "title": "Pay for your spot",
-      "note": "Paying by Zelle or Venmo? Please include your full name in the payment note.",
-      "not_registered": "Haven't registered yet?",
-      "register_link": "Register first"
+    "unavailable": {
+      "title": "Online enrollment isn't available right now",
+      "message": "To reserve your spot, email me and I'll help you enroll."
     },
     "closed": {
       "title": "Registration for this class has closed",
@@ -396,11 +385,7 @@
       "contact": "Have a question? Get in touch"
     },
     "email": {
-      "welcome_subject": "You're almost in! Reserve your spot in the HypnoBirthing® class"
-    },
-    "confirmation": {
-      "subject": "Your spot is reserved! HypnoBirthing® group class",
-      "body": "Hi {{name}},\n\nI received your payment. Thank you! Your spot in the HypnoBirthing® group class is officially reserved.\n\nClass details:\n• {{dates}}\n• {{time}}\n• Zoom link: [ADD ZOOM LINK]\n\nIf you paid the {{deposit}} deposit, the remaining {{balance}} is due by the first class on {{firstClass}}, by Zelle ({{zelleEmail}}) or Venmo (@{{venmoHandle}}).\n\nI can't wait to begin this journey with you!\n\nWith love,\nVio"
+      "welcome_subject": "You're in! Your spot in the HypnoBirthing® class is reserved"
     }
   }
 }

@@ -1,31 +1,38 @@
-// Stripe Checkout server for the website. The site itself is static (GitHub Pages),
-// so the secret key lives here: the "Pay by card" buttons on /hypnobirthing-class and in
-// the Services section post to this server, which redirects the browser to a Stripe-hosted payment page.
+// Stripe Checkout server for the website. The site itself is static (GitHub Pages), so the
+// secret keys live here.
+// - HypnoBirthing® class enrollment: the form on /hypnobirthing-class sends the registration
+//   here, the parent pays the deposit (or the full fee) on Stripe's page, and only once Stripe
+//   confirms the payment does the webhook send the registration emails.
+// - Doula deposit: the "Pay by card" button in the Services section posts here.
 import express from 'express';
 import Stripe from 'stripe';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
+const siteOrigin = new URL(process.env.DOMAIN).origin;
 
-// What the site's "Pay by card" buttons can buy (their hidden `item` field), and the site
-// page to return to if the customer backs out. An item either charges a Stripe product's
-// default price (`product`; change that amount in Stripe, not here) or names its own
-// `amount` in cents. Site text shows these amounts too: see src/utils/hypnobirthingClass.ts
-// (class fee and deposit) and services.pay_deposit in the locale files (doula deposit).
+// What can be bought, and the site page to return to if the customer backs out. An item either
+// charges a Stripe product's default price (`product`; change that amount in Stripe, not here)
+// or names its own `amount` in cents. Site text shows these amounts too: see
+// src/utils/hypnobirthingClass.ts (class fee and deposit) and services.pay_deposit in the
+// locale files (doula deposit).
 const PRODUCTS = {
-  hypnobirthing_class_deposit: { product: 'prod_VSAGVj9RBZjZN0', cancelPath: '/hypnobirthing-class?pay=1' }, // $100
+  hypnobirthing_class_deposit: { product: 'prod_VSAGVj9RBZjZN0', cancelPath: '/hypnobirthing-class' }, // $100
   hypnobirthing_class_full: {
     name: { en: 'HypnoBirthing® Group Class (paid in full)', es: 'Clase Grupal de HypnoBirthing® (pago completo)' },
     amount: 35000, // $350
-    cancelPath: '/hypnobirthing-class?pay=1',
+    cancelPath: '/hypnobirthing-class',
   },
   doula_deposit: { product: 'prod_VSA1tUBSJ6cZdH', cancelPath: '/#services' }, // $1,000
 };
+// Class items are only sold through the enrollment form, never on their own
+const CLASS_ITEMS = ['hypnobirthing_class_deposit', 'hypnobirthing_class_full'];
+const BUTTON_ITEMS = ['doula_deposit'];
 
 // Card payments carry a processing fee on top of the price, to cover Stripe's fee
 // (2.9% + 30¢ on US cards). Card network rules cap surcharges at 3% (Visa), so this
 // covers nearly all of it: on $100, the fee is $3 and Stripe takes $3.29.
-// Must match CARD_FEE_RATE in src/utils/checkout.ts, which shows the totals on the buttons.
+// Must match CARD_FEE_RATE in src/utils/checkout.ts, which shows the totals on the site.
 const CARD_FEE_RATE = 0.03;
 const CARD_FEE_NAME = { en: 'Card processing fee (3%)', es: 'Cargo por pago con tarjeta (3%)' };
 
@@ -52,24 +59,16 @@ const priceLineFor = async (entry, lang) => {
   };
 };
 
-app.post('/api/create-checkout-session', express.urlencoded({ extended: false }), async (req, res) => {
-  const item = req.body?.item;
-  if (!Object.hasOwn(PRODUCTS, item)) {
-    return res.status(400).send('Unknown item');
-  }
-  // The buttons send the site's language, so Spanish speakers get Stripe's page in Spanish
-  const lang = req.body?.lang === 'es' ? 'es' : 'en';
+// A Checkout Session for one item plus the card processing fee
+const createCheckoutSession = async ({ item, lang, extra = {} }) => {
   const entry = PRODUCTS[item];
   const { amount, currency, lineItem } = await priceLineFor(entry, lang);
   const cardFee = Math.round(amount * CARD_FEE_RATE);
-  // Back to where the button was, in the same language (URL keeps ?lang= ahead of any #hash)
-  const cancelUrl = new URL(entry.cancelPath, process.env.DOMAIN);
+  // Back to where the customer came from, in the same language (URL keeps ?lang= ahead of any #hash)
+  const cancelUrl = new URL(entry.cancelPath, siteOrigin);
   if (lang === 'es') cancelUrl.searchParams.set('lang', 'es');
 
-  // TODO: Set mode to "subscription" if selling recurring products.
-  const mode = 'payment';
-
-  const sessionParams = {
+  return stripe.checkout.sessions.create({
     ui_mode: 'hosted_page',
     billing_address_collection: 'auto',
     phone_number_collection: { enabled: false },
@@ -78,10 +77,13 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
     submit_type: 'auto',
     integration_identifier: 'hosted_web_0001',
     origin_context: 'web',
-    mode,
+    mode: 'payment',
+    // Cards only (Apple Pay and Google Pay included): the 3% fee is sized for card fees, and
+    // card payments confirm right away, so enrollment emails go out within seconds
+    payment_method_types: ['card'],
     locale: lang,
     // The site's /payment-success page shows next steps for the item that was paid
-    success_url: `${process.env.DOMAIN}/payment-success?item=${item}${lang === 'es' ? '&lang=es' : ''}&session_id={CHECKOUT_SESSION_ID}`,
+    success_url: `${siteOrigin}/payment-success?item=${item}${lang === 'es' ? '&lang=es' : ''}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: cancelUrl.href,
     line_items: [
       lineItem,
@@ -90,19 +92,190 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
         quantity: 1,
       },
     ],
+    ...extra,
     // Tells the webhook what was paid for
-    metadata: { item },
-  };
-  if (mode === 'subscription') {
-    sessionParams.payment_method_collection = 'always';
-  }
+    metadata: { item, lang, ...extra.metadata },
+  });
+};
 
-  const session = await stripe.checkout.sessions.create(sessionParams);
+// The doula deposit button: a plain form POST, answered with a redirect to Stripe
+app.post('/api/create-checkout-session', express.urlencoded({ extended: false }), async (req, res) => {
+  const item = req.body?.item;
+  if (!BUTTON_ITEMS.includes(item)) {
+    return res.status(400).send('Unknown item');
+  }
+  const lang = req.body?.lang === 'es' ? 'es' : 'en';
+  const session = await createCheckoutSession({ item, lang });
   res.redirect(303, session.url);
 });
 
+// ---- HypnoBirthing® class enrollment ----
+
+// The enrollment form calls this with fetch, so the site's origin needs CORS
+app.use('/api/class-registration', (req, res, next) => {
+  if (req.headers.origin === siteOrigin) {
+    res.set({ 'Access-Control-Allow-Origin': siteOrigin, Vary: 'Origin' });
+  }
+  if (req.method === 'OPTIONS') {
+    res.set({ 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' });
+    return res.sendStatus(204);
+  }
+  next();
+});
+
+const FIRST_BABY = { yes: 'Yes, first baby', no: 'No, has given birth before' };
+const BIRTH_PLACE = { hospital: 'Hospital', birth_center: 'Birth center', home: 'Home', unsure: 'Not sure yet' };
+
+// Trimmed text, cut to Stripe's 500-character limit for metadata values (or shorter)
+const text = (value, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+app.post('/api/class-registration', express.json({ limit: '20kb' }), async (req, res) => {
+  const body = req.body ?? {};
+  const registration = {
+    name: text(body.fullName, 100),
+    email: text(body.email, 200),
+    phone: text(body.phone, 30),
+    due_date: text(body.dueDate, 10),
+    partner: text(body.partnerName, 100),
+    first_baby: Object.hasOwn(FIRST_BABY, body.firstBaby) ? body.firstBaby : '',
+    birth_place: Object.hasOwn(BIRTH_PLACE, body.birthPlace) ? body.birthPlace : '',
+    message: text(body.message),
+  };
+  // Wording for the parent's welcome email, in their language, from the site's class settings
+  const classDetails = {
+    subject: text(body.emailSubject, 200),
+    class_dates: text(body.classDates, 200),
+    class_time: text(body.classTime, 200),
+    first_class: text(body.firstClass, 200),
+    fee: text(body.fee, 20),
+    deposit: text(body.deposit, 20),
+    balance: text(body.balance, 20),
+    materials: text(body.materialsNote),
+  };
+
+  const valid =
+    CLASS_ITEMS.includes(body.item) &&
+    body.acceptTerms === true &&
+    !body.company && // honeypot: hidden from people, filled in by bots
+    registration.name &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(registration.email) &&
+    registration.phone.replace(/\D/g, '').length >= 10 &&
+    /^\d{4}-\d{2}-\d{2}$/.test(registration.due_date) &&
+    classDetails.subject &&
+    classDetails.class_dates;
+  if (!valid) {
+    return res.status(400).json({ error: 'invalid' });
+  }
+
+  const lang = body.lang === 'es' ? 'es' : 'en';
+  const session = await createCheckoutSession({
+    item: body.item,
+    lang,
+    extra: {
+      customer_email: registration.email,
+      // Shows on the payment in the Stripe Dashboard
+      payment_intent_data: { description: `HypnoBirthing® class: ${registration.name}` },
+      // The webhook sends the registration emails from these once the payment succeeds
+      // (blank answers are left out: Stripe treats an empty metadata value as "remove this key")
+      metadata: Object.fromEntries(
+        Object.entries({ kind: 'class_registration', ...registration, ...classDetails }).filter(([, value]) => value)
+      ),
+    },
+  });
+  res.json({ url: session.url });
+});
+
+// Emails go through EmailJS's REST API with the account's private key (EmailJS → Account →
+// Security → API settings: Hybrid, private key required server-side). Templates: email-templates/
+const EMAILJS = {
+  serviceId: 'service_kd7nnoj',
+  publicKey: '9l2ro5MAeErk2Bug4',
+  vioTemplate: 'class_signup_template',
+  welcomeTemplate: 'class_welcome_template',
+};
+
+const sendEmail = async (templateId, params) => {
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      service_id: EMAILJS.serviceId,
+      template_id: templateId,
+      user_id: EMAILJS.publicKey,
+      accessToken: process.env.EMAILJS_PRIVATE_KEY,
+      template_params: params,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`EmailJS ${templateId} failed: ${response.status} ${await response.text()}`);
+  }
+};
+
+// $103, $360.50
+const formatUsd = (cents) =>
+  `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+const formatDueDate = (isoDate) =>
+  new Date(`${isoDate}T12:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const sendClassRegistrationEmails = async (session) => {
+  const m = session.metadata;
+  const paidInFull = m.item === 'hypnobirthing_class_full';
+  const amountPaid = formatUsd(session.amount_total);
+  const paymentUrl = `https://dashboard.stripe.com/${session.livemode ? '' : 'test/'}payments/${session.payment_intent}`;
+
+  // Vio first: if this fails, the webhook answers with an error and Stripe retries it later
+  await sendEmail(EMAILJS.vioTemplate, {
+    student_name: m.name,
+    student_email: m.email,
+    student_phone: m.phone,
+    due_date: formatDueDate(m.due_date),
+    partner_name: m.partner || '—',
+    first_baby: FIRST_BABY[m.first_baby] ?? '—',
+    birth_place: BIRTH_PLACE[m.birth_place] ?? '—',
+    message: m.message || '—',
+    language: m.lang === 'es' ? 'Spanish' : 'English',
+    amount_paid: amountPaid,
+    payment_label: paidInFull ? 'paid in full' : 'deposit',
+    paid_in_full: paidInFull,
+    balance: m.balance,
+    payment_url: paymentUrl,
+  });
+
+  // A failed welcome email is logged rather than retried, so Vio doesn't get a second copy
+  // of her email. The parent still sees the thank-you page, and Vio can reply to them.
+  try {
+    await sendEmail(EMAILJS.welcomeTemplate, {
+      to_email: m.email,
+      to_name: m.name.split(/\s+/)[0],
+      is_spanish: m.lang === 'es',
+      subject: m.subject,
+      student_name: m.name,
+      class_dates: m.class_dates,
+      class_time: m.class_time,
+      first_class: m.first_class,
+      fee: m.fee,
+      deposit: m.deposit,
+      balance: m.balance,
+      materials_note: m.materials,
+      amount_paid: amountPaid,
+      paid_in_full: paidInFull,
+    });
+  } catch (err) {
+    console.error(`Welcome email to ${m.email} failed (session ${session.id}):`, err.message);
+  }
+};
+
+// Stripe can deliver the same event more than once; remember what this process already handled
+const handledSessions = new Set();
+
 // Stripe needs the raw request body to verify the webhook signature
-app.post('/api/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   let event;
   try {
     event = stripe.webhooks.constructEvent(
@@ -120,10 +293,12 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), (req, res) =
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object;
       // Delayed payment methods complete the session before the money arrives
-      if (session.payment_status !== 'unpaid') {
-        // TODO: Fulfill — e.g. email Vio and confirm the registrant's spot
-        console.log('Payment received:', session.metadata?.item, session.id, session.customer_details?.email);
+      if (session.payment_status === 'unpaid' || handledSessions.has(session.id)) break;
+      console.log('Payment received:', session.metadata?.item, session.id, session.customer_details?.email);
+      if (session.metadata?.kind === 'class_registration') {
+        await sendClassRegistrationEmails(session);
       }
+      handledSessions.add(session.id);
       break;
     }
     case 'checkout.session.async_payment_failed':

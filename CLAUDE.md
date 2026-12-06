@@ -15,7 +15,7 @@ Professional bilingual (English/Spanish) doula website for Viomar Güerere — [
 - **Internationalization:** react-i18next for English/Spanish toggle
 - **Forms:** react-hook-form with validation
 - **Email:** @emailjs/browser (production — Service ID: `service_kd7nnoj`, Public Key: `9l2ro5MAeErk2Bug4`)
-- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Sells the class $100 deposit or $350 in full (/hypnobirthing-class) and the $1,000 doula deposit (Services section), each plus a 3% card processing fee (`CARD_FEE_RATE` in both `server/server.js` and `src/utils/checkout.ts`); the "Pay by card" buttons show only when `VITE_CHECKOUT_SERVER_URL` is set at build time. Setup status: `STRIPE_INTEGRATION_TODO.md`
+- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Hosted on Render. Class enrollment is paid at sign-up: the /hypnobirthing-class form requires the $100 deposit or $350 in full by card, and the webhook sends the registration emails once Stripe confirms payment. Also sells the $1,000 doula deposit (Services section). Every payment adds a 3% card processing fee (`CARD_FEE_RATE` in both `server/server.js` and `src/utils/checkout.ts`). Card payment and class enrollment need `VITE_CHECKOUT_SERVER_URL` at build time. How it all works: `STRIPE_INTEGRATION_TODO.md`
 - **SEO:** `SEOHead` updates index.html's head tags in place per page/language (react-helmet-async was removed: 2.x doesn't support React 19), per-route HTML written at build time, JSON-LD structured data in index.html
 - **Icons:** Lucide React
 - **Animations:** Framer Motion (installed, not yet implemented)
@@ -66,7 +66,7 @@ src/
 │   ├── About.tsx               Bio, portrait, credentials, personal birth story
 │   ├── Services.tsx            2-tier doula packages (Essentials/Premium)
 │   ├── HypnobirthingForm.tsx   Course enrollment with validation + EmailJS
-│   ├── HypnobirthingClassPage.tsx   /hypnobirthing-class — group class registration + deposit instructions
+│   ├── HypnobirthingClassPage.tsx   /hypnobirthing-class — group class enrollment, paid by card before it's submitted
 │   ├── HypnobirthingClassBanner.tsx Homepage callout for the group class (hides when registration closes)
 │   ├── PaymentSuccessPage.tsx  /payment-success — thank-you page Stripe Checkout returns to (noindex)
 │   ├── Coaching.tsx            Session types and booking info
@@ -103,7 +103,7 @@ src/
 - Payment: flat $1,000 deposit at contract signing (payable by card on the site); balance due by 36 weeks gestation
 
 ### HypnoBirthing® Courses
-- Group sessions: $350 per couple (online via Zoom; current cohort: Wednesdays, Feb 3 – Mar 3, 2027, 6–9 PM CT; includes the official book & parent workbook, relaxation recordings, affirmations)
+- Group sessions: $350 per couple (online via Zoom; current cohort: Wednesdays, Feb 3 – Mar 3, 2027, 6–9 PM CT; includes the official book & parent workbook, relaxation recordings, affirmations; materials sent out mid-January). Enrollment requires the $100 deposit by card; the $250 balance by Zelle or Venmo before the first class
 - Individual sessions: $650
 
 ### Professional Credentials
@@ -146,7 +146,7 @@ src/
 - **Public Key:** `9l2ro5MAeErk2Bug4`
 - **Templates:** `contact_template`, `hypnobirthing_template`, `class_signup_template`, `class_welcome_template` (EmailJS caps Template IDs at 24 characters)
 - **Auto-reply:** `sendAutoReply()` function sends branded confirmation emails
-- **Group class registration:** `sendClassRegistration()` emails Vio first, then sends the registrant a bilingual welcome with $100 Zelle/Venmo deposit instructions. Template HTML and dashboard settings live in `email-templates/` (see its README); payment details are hardcoded in the welcome template on purpose
+- **Group class registration:** sent by the checkout server (`server/server.js`) through the EmailJS REST API (needs `EMAILJS_PRIVATE_KEY` on Render) once Stripe confirms the payment: Vio's "new paid registration" email and the registrant's bilingual "You're in" confirmation with Zelle/Venmo details for any balance. Template HTML and dashboard settings live in `email-templates/` (see its README); payment details are hardcoded in the welcome template on purpose
 - Both Contact and HypnoBirthing forms include Terms/Privacy agreement checkboxes
 
 ## Deployment
@@ -204,3 +204,4 @@ src/
 | Jan 2026 | LLC branding (Vida Buena Vibra LLC), legal pages (Terms of Service, Privacy Policy), React Router, form consent checkboxes, Premium price to $2,500 |
 | Sep 2026 | Online HypnoBirthing® group class registration (`/hypnobirthing-class`, Nov 4 – Dec 9, 2026): bilingual form, $100 Zelle/Venmo deposit flow, EmailJS welcome + Vio notification emails, homepage banner |
 | Dec 2026 | February 2027 HypnoBirthing® cohort (Feb 3 – Mar 3, 6–9 PM CT) from the flyer; Stripe card option to pay the class in full ($350) besides the $100 deposit; 3% card processing fee added to every Stripe payment |
+| Dec 2026 | Class enrollment gated by card payment: the form sends the registration with a $100 deposit or $350 in full through Stripe, and the checkout server's webhook sends Vio's notification and the parent's "You're in" email via EmailJS's REST API; materials note (mid-January) on the page, thank-you page and email |
