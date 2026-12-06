@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Globe,
@@ -134,6 +134,9 @@ const HypnobirthingClassPage: React.FC = () => {
   const details = getClassDetails(language);
   const { zelle, venmo } = HYPNOBIRTHING_CLASS;
   const isOpen = isClassRegistrationOpen();
+  // ?pay=1 (linked from the welcome email) shows the payment options without the form
+  const [searchParams] = useSearchParams();
+  const isPayView = searchParams.has('pay');
 
   const [registration, setRegistration] = useState<Registration | null>(null);
   const [submitError, setSubmitError] = useState(false);
@@ -389,89 +392,109 @@ const HypnobirthingClassPage: React.FC = () => {
     </div>
   );
 
+  const paymentIntro = t(isCardPaymentEnabled ? 'hb_class.success.intro_card' : 'hb_class.success.intro', {
+    deposit: details.deposit,
+    fee: details.fee
+  });
+
+  const paymentNext = t('hb_class.success.next', {
+    deposit: details.deposit,
+    fee: details.fee,
+    balance: details.balance,
+    firstClass: details.firstClass
+  });
+
+  const renderPaymentOptions = () => (
+    <div className="space-y-3 mb-6">
+      {isCardPaymentEnabled && (
+        <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 space-y-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">
+              {t('hb_class.success.card_label')}
+            </p>
+            <p className="text-xs text-terracotta/70">
+              {t('hb_class.success.card_hint', { percent: CARD_FEE_PERCENT })}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {cardOptions.map(({ item, label }) => (
+              <form key={item} action={checkoutFormAction} method="POST" className="flex-1">
+                <input type="hidden" name="item" value={item} />
+                <input type="hidden" name="lang" value={language} />
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors"
+                >
+                  <CreditCard className="w-4 h-4 flex-shrink-0" />
+                  {label}
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Zelle</p>
+          <p className="text-lg font-semibold text-terracotta break-words">{zelle.email}</p>
+          <p className="text-xs text-terracotta/70">{t('hb_class.success.zelle_hint', { name: zelle.name })}</p>
+        </div>
+        <CopyButton value={zelle.email} />
+      </div>
+
+      <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Venmo</p>
+          <p className="text-lg font-semibold text-terracotta whitespace-nowrap">@{venmo.handle}</p>
+        </div>
+        <a
+          href={venmo.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors flex-shrink-0"
+        >
+          {t('hb_class.success.open_venmo')}
+          <ExternalLink className="w-4 h-4" />
+        </a>
+      </div>
+    </div>
+  );
+
   const renderSuccess = (result: Registration) => (
     <div ref={successRef} className="card scroll-mt-6" role="status">
       <CheckCircle className="w-12 h-12 text-sage-300 mx-auto mb-4" />
       <h2 className="text-3xl font-bold text-terracotta text-center mb-3">
         {t('hb_class.success.title', { name: result.fullName.split(/\s+/)[0] })}
       </h2>
-      <p className="text-terracotta text-center mb-6">
-        {t(isCardPaymentEnabled ? 'hb_class.success.intro_card' : 'hb_class.success.intro', {
-          deposit: details.deposit,
-          fee: details.fee
-        })}
-      </p>
+      <p className="text-terracotta text-center mb-6">{paymentIntro}</p>
 
-      <div className="space-y-3 mb-6">
-        {isCardPaymentEnabled && (
-          <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 space-y-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">
-                {t('hb_class.success.card_label')}
-              </p>
-              <p className="text-xs text-terracotta/70">
-                {t('hb_class.success.card_hint', { percent: CARD_FEE_PERCENT })}
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2">
-              {cardOptions.map(({ item, label }) => (
-                <form key={item} action={checkoutFormAction} method="POST" className="flex-1">
-                  <input type="hidden" name="item" value={item} />
-                  <input type="hidden" name="lang" value={language} />
-                  <button
-                    type="submit"
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors"
-                  >
-                    <CreditCard className="w-4 h-4 flex-shrink-0" />
-                    {label}
-                  </button>
-                </form>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Zelle</p>
-            <p className="text-lg font-semibold text-terracotta break-words">{zelle.email}</p>
-            <p className="text-xs text-terracotta/70">{t('hb_class.success.zelle_hint', { name: zelle.name })}</p>
-          </div>
-          <CopyButton value={zelle.email} />
-        </div>
-
-        <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">Venmo</p>
-            <p className="text-lg font-semibold text-terracotta whitespace-nowrap">@{venmo.handle}</p>
-          </div>
-          <a
-            href={venmo.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors flex-shrink-0"
-          >
-            {t('hb_class.success.open_venmo')}
-            <ExternalLink className="w-4 h-4" />
-          </a>
-        </div>
-      </div>
+      {renderPaymentOptions()}
 
       <p className="text-terracotta font-semibold mb-4">
         {t('hb_class.success.note', { name: result.fullName })}
       </p>
-      <p className="text-terracotta leading-relaxed mb-6">
-        {t('hb_class.success.next', {
-          deposit: details.deposit,
-          fee: details.fee,
-          balance: details.balance,
-          firstClass: details.firstClass
-        })}
-      </p>
+      <p className="text-terracotta leading-relaxed mb-6">{paymentNext}</p>
       <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
         {result.welcomeSent
           ? t('hb_class.success.email_sent', { email: result.email })
           : t('hb_class.success.email_failed')}
+      </p>
+    </div>
+  );
+
+  const renderPay = () => (
+    <div className="card">
+      <h2 className="text-3xl font-bold text-terracotta text-center mb-3">{t('hb_class.pay.title')}</h2>
+      <p className="text-terracotta text-center mb-6">{paymentIntro}</p>
+      {renderPaymentOptions()}
+      <p className="text-terracotta font-semibold mb-4">{t('hb_class.pay.note')}</p>
+      <p className="text-terracotta leading-relaxed mb-6">{paymentNext}</p>
+      <p className="text-sm text-terracotta/80 rounded-xl bg-cream-100 p-4">
+        {t('hb_class.pay.not_registered')}{' '}
+        <Link to="/hypnobirthing-class" className="font-semibold underline underline-offset-2 hover:text-coral-200">
+          {t('hb_class.pay.register_link')}
+        </Link>
       </p>
     </div>
   );
@@ -573,7 +596,13 @@ const HypnobirthingClassPage: React.FC = () => {
             </div>
 
             <div className="lg:row-span-2">
-              {!isOpen ? renderClosed() : registration ? renderSuccess(registration) : renderForm()}
+              {!isOpen
+                ? renderClosed()
+                : registration
+                  ? renderSuccess(registration)
+                  : isPayView
+                    ? renderPay()
+                    : renderForm()}
             </div>
 
             <div className="card">

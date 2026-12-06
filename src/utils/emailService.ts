@@ -3,6 +3,7 @@
 
 import i18n from '../i18n/i18n';
 import { HYPNOBIRTHING_CLASS, getClassDetails, type ClassLanguage } from './hypnobirthingClass';
+import { CARD_FEE_PERCENT, formatUsd, withCardFee } from './checkout';
 
 interface ContactFormData {
   name: string;
@@ -187,6 +188,12 @@ export const sendClassRegistration = async (
   const detailsForStudent = getClassDetails(data.language);
   const firstName = data.fullName.split(/\s+/)[0];
   const { zelle, venmo } = HYPNOBIRTHING_CLASS;
+  // Card totals include the processing fee the Stripe checkout server adds
+  const cardTotals = {
+    card_deposit_total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.deposit)),
+    card_full_total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee)),
+    card_fee_percent: CARD_FEE_PERCENT
+  };
 
   // Pre-written "your spot is reserved" email in the student's language, opened by
   // the mailto button in Vio's notification
@@ -214,8 +221,10 @@ export const sendClassRegistration = async (
         language: data.language === 'es' ? 'Spanish' : 'English',
         class_dates: detailsForVio.dates,
         first_class: detailsForVio.firstClass,
+        fee: detailsForVio.fee,
         deposit: detailsForVio.deposit,
         balance: detailsForVio.balance,
+        ...cardTotals,
         confirm_to: encodeURIComponent(data.email).replace('%40', '@'),
         confirm_subject: encodeURIComponent(tStudent('hb_class.confirmation.subject')),
         confirm_body: encodeURIComponent(confirmationBody)
@@ -245,7 +254,8 @@ export const sendClassRegistration = async (
         first_class: detailsForStudent.firstClass,
         fee: detailsForStudent.fee,
         deposit: detailsForStudent.deposit,
-        balance: detailsForStudent.balance
+        balance: detailsForStudent.balance,
+        ...cardTotals
       },
       EMAILJS_CONFIG.PUBLIC_KEY
     );

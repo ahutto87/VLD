@@ -5,8 +5,8 @@ The registration page at `/hypnobirthing-class` sends two emails through EmailJS
 
 | Template ID | Sent to | Purpose | File |
 |---|---|---|---|
-| `class_signup_template` | Vio | New registration; watch for the deposit, then send the confirmation | `class-registration.html` |
-| `class_welcome_template` | Registrant | Welcome + $100 deposit instructions (Zelle / Venmo) | `class-welcome.html` |
+| `class_signup_template` | Vio | New registration; watch for the payment, then send the confirmation | `class-registration.html` |
+| `class_welcome_template` | Registrant | Welcome + payment instructions: $100 deposit or $350 in full, by Zelle, Venmo, or card | `class-welcome.html` |
 
 **Create both templates before deploying the page.** Until they exist, every
 registration fails with an on-page error and no emails are sent.
@@ -44,7 +44,7 @@ real email.
 
 | Field | Value |
 |---|---|
-| Subject | `New class registration: {{student_name}} - watch for {{deposit}} deposit` |
+| Subject | `New class registration: {{student_name}} - watch for their payment` |
 | To Email | `violadoula@gmail.com` |
 | From Name | `Vio La Doula Website` |
 | Reply To | `{{student_email}}` |
@@ -79,6 +79,13 @@ Spanish.
   the variables means nobody can send an email from Vio's account that points
   deposits somewhere else. If they change, update `class-welcome.html` (and
   re-paste it into EmailJS) **and** `src/utils/hypnobirthingClass.ts`.
+- **Card payments:** the welcome email's "Pay online" link goes to
+  `/hypnobirthing-class?pay=1` (`&lang=es` in the Spanish half), which shows
+  the card, Zelle, and Venmo options without the registration form. The card
+  totals (`card_deposit_total`, `card_full_total`) and `card_fee_percent` are
+  sent by the site, worked out from `src/utils/checkout.ts`, so they follow
+  the fee rate. Card payments show up in the Stripe Dashboard, not in these
+  emails.
 - **New cohort:** update `src/utils/hypnobirthingClass.ts` (dates, first class
   start time, fee, deposit) and the dates in the `hypnobirthing-class` entry of
   `src/utils/seo.ts`. The templates don't need to change.

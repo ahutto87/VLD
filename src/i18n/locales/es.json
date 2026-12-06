@@ -384,6 +384,12 @@
       "email_sent": "También te envié estas instrucciones a {{email}}. Si no las ves, revisa tu carpeta de spam.",
       "email_failed": "Por favor guarda estas instrucciones. No pude enviarte una copia por correo, pero recibí tu inscripción."
     },
+    "pay": {
+      "title": "Paga tu lugar",
+      "note": "¿Pagas por Zelle o Venmo? Por favor incluye tu nombre completo en la nota del pago.",
+      "not_registered": "¿Todavía no te inscribes?",
+      "register_link": "Inscríbete primero"
+    },
     "closed": {
       "title": "Las inscripciones para esta clase están cerradas",
       "message": "Únete a mi boletín para ser la primera en saber cuándo abre la próxima clase grupal de HypnoBirthing®.",
@@ -394,7 +400,7 @@
     },
     "confirmation": {
       "subject": "¡Tu lugar está reservado! Clase grupal de HypnoBirthing®",
-      "body": "Hola {{name}},\n\nRecibí tu depósito de {{deposit}}. ¡Gracias! Tu lugar en la clase grupal de HypnoBirthing® está oficialmente reservado.\n\nDetalles de la clase:\n• {{dates}}\n• {{time}}\n• Enlace de Zoom: [AGREGAR ENLACE DE ZOOM]\n\nEl saldo restante de {{balance}} se paga antes de la primera clase, el {{firstClass}}, por Zelle ({{zelleEmail}}) o Venmo (@{{venmoHandle}}).\n\n¡Me emociona mucho comenzar este camino contigo!\n\nCon cariño,\nVio"
+      "body": "Hola {{name}},\n\nRecibí tu pago. ¡Gracias! Tu lugar en la clase grupal de HypnoBirthing® está oficialmente reservado.\n\nDetalles de la clase:\n• {{dates}}\n• {{time}}\n• Enlace de Zoom: [AGREGAR ENLACE DE ZOOM]\n\nSi pagaste el depósito de {{deposit}}, el saldo restante de {{balance}} se paga antes de la primera clase, el {{firstClass}}, por Zelle ({{zelleEmail}}) o Venmo (@{{venmoHandle}}).\n\n¡Me emociona mucho comenzar este camino contigo!\n\nCon cariño,\nVio"
     }
   }
 }

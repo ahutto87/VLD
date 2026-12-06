@@ -4,7 +4,7 @@
     <td style="padding:32px 32px 0;">
       <p style="margin:0 0 4px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#D17D44;">HypnoBirthing&reg; group class</p>
       <h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:normal;line-height:1.3;color:#D17D44;">New registration: {{student_name}}</h1>
-      <p style="margin:0;">{{student_name}} just registered for the class on {{class_dates}}. Their welcome email asked them to send the {{deposit}} deposit by Zelle or Venmo, with their name in the payment note.</p>
+      <p style="margin:0;">{{student_name}} just registered for the class on {{class_dates}}. Their welcome email asked them to pay the {{deposit}} deposit, or the full {{fee}}, by Zelle, Venmo, or card.</p>
     </td>
   </tr>
   <tr>
@@ -13,7 +13,7 @@
         <tr>
           <td style="padding:20px 24px;">
             <p style="margin:0 0 12px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#D17D44;">Your next steps</p>
-            <p style="margin:0 0 10px;"><strong>1.</strong> Watch for a <strong>{{deposit}}</strong> Zelle or Venmo payment from {{student_name}}.</p>
+            <p style="margin:0 0 10px;"><strong>1.</strong> Watch for their payment: <strong>{{deposit}}</strong> or <strong>{{fee}}</strong> by Zelle or Venmo, or <strong>{{card_deposit_total}}</strong> or <strong>{{card_full_total}}</strong> by card. Card totals include the {{card_fee_percent}} processing fee, and card payments show up in your Stripe Dashboard under Payments, with the payer's name and email.</p>
             <p style="margin:0 0 14px;"><strong>2.</strong> When it arrives, send their confirmation. This button opens a pre-written email in {{language}}. Add the Zoom link before you send it.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
@@ -23,7 +23,7 @@
               </tr>
             </table>
             <p style="margin:10px 0 0;font-size:14px;">Or just reply to this email. Replies go straight to {{student_email}}.</p>
-            <p style="margin:16px 0 0;"><strong>3.</strong> The remaining {{balance}} is due by the first class on {{first_class}}.</p>
+            <p style="margin:16px 0 0;"><strong>3.</strong> If they paid the deposit, the remaining {{balance}} is due by the first class on {{first_class}}.</p>
           </td>
         </tr>
       </table>

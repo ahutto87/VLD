@@ -13,11 +13,11 @@ const app = express();
 // `amount` in cents. Site text shows these amounts too: see src/utils/hypnobirthingClass.ts
 // (class fee and deposit) and services.pay_deposit in the locale files (doula deposit).
 const PRODUCTS = {
-  hypnobirthing_class_deposit: { product: 'prod_VSAGVj9RBZjZN0', cancelPath: '/hypnobirthing-class' }, // $100
+  hypnobirthing_class_deposit: { product: 'prod_VSAGVj9RBZjZN0', cancelPath: '/hypnobirthing-class?pay=1' }, // $100
   hypnobirthing_class_full: {
     name: { en: 'HypnoBirthing® Group Class (paid in full)', es: 'Clase Grupal de HypnoBirthing® (pago completo)' },
     amount: 35000, // $350
-    cancelPath: '/hypnobirthing-class',
+    cancelPath: '/hypnobirthing-class?pay=1',
   },
   doula_deposit: { product: 'prod_VSA1tUBSJ6cZdH', cancelPath: '/#services' }, // $1,000
 };
@@ -62,6 +62,9 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
   const entry = PRODUCTS[item];
   const { amount, currency, lineItem } = await priceLineFor(entry, lang);
   const cardFee = Math.round(amount * CARD_FEE_RATE);
+  // Back to where the button was, in the same language (URL keeps ?lang= ahead of any #hash)
+  const cancelUrl = new URL(entry.cancelPath, process.env.DOMAIN);
+  if (lang === 'es') cancelUrl.searchParams.set('lang', 'es');
 
   // TODO: Set mode to "subscription" if selling recurring products.
   const mode = 'payment';
@@ -79,7 +82,7 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
     locale: lang,
     // The site's /payment-success page shows next steps for the item that was paid
     success_url: `${process.env.DOMAIN}/payment-success?item=${item}${lang === 'es' ? '&lang=es' : ''}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.DOMAIN}${entry.cancelPath}${lang === 'es' ? '?lang=es' : ''}`,
+    cancel_url: cancelUrl.href,
     line_items: [
       lineItem,
       {

@@ -204,11 +204,11 @@ secret) only after a successful end-to-end test.
 - **Match payments to registrations:** to see the registrant's email and name on each payment, the
   button could send them to the server, which would pass `customer_email` and `client_reference_id`
   into the session.
-- **Welcome email:** the class welcome email still lists only Zelle and Venmo (see below).
 - **Remaining balances:** the $250 class balance and the doula balance could also be paid by card. Add
   a product for each, an entry in `PRODUCTS`, and a button that sends that `item`.
-- **Welcome email:** [email-templates/class-welcome.html](email-templates/class-welcome.html) still lists
-  only Zelle and Venmo. Add a card link there once the button is live.
+- **Welcome email:** done. Its "Pay online" link opens `/hypnobirthing-class?pay=1`, which shows the
+  card buttons again for anyone who registered and left. Re-paste both templates in
+  [email-templates/](email-templates/) into EmailJS (see its README).
 - **New cohorts:** if the deposit amount changes in `src/utils/hypnobirthingClass.ts`, change the class
   deposit product's default price in Stripe to match.
 - **Doula deposit amount:** "$1,000" is written into the site text (`services.pay_deposit` and
