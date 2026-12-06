@@ -3,6 +3,8 @@
 // - HypnoBirthing® class enrollment: the form on /hypnobirthing-class sends the registration
 //   here, the parent pays the deposit (or the full fee) on Stripe's page, and only once Stripe
 //   confirms the payment does the webhook send the registration emails.
+// - HypnoBirthing® class balance: parents who paid the deposit get a personal link (in their
+//   welcome email and on the thank-you page) to pay the rest by card.
 // - Doula deposit: the "Pay by card" button in the Services section posts here.
 import express from 'express';
 import Stripe from 'stripe';
@@ -10,6 +12,9 @@ import Stripe from 'stripe';
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
 const siteOrigin = new URL(process.env.DOMAIN).origin;
+// This server's own public URL, for the balance links in emails. Render sets RENDER_EXTERNAL_URL;
+// elsewhere set SERVER_URL. Without either, the emails leave the card link out.
+const serverUrl = (process.env.RENDER_EXTERNAL_URL || process.env.SERVER_URL || '').replace(/\/$/, '');
 
 // What can be bought, and the site page to return to if the customer backs out. An item either
 // charges a Stripe product's default price (`product`; change that amount in Stripe, not here)
@@ -21,6 +26,11 @@ const PRODUCTS = {
   hypnobirthing_class_full: {
     name: { en: 'HypnoBirthing® Group Class (paid in full)', es: 'Clase Grupal de HypnoBirthing® (pago completo)' },
     amount: 35000, // $350
+    cancelPath: '/hypnobirthing-class',
+  },
+  // The full fee minus the deposit the parent paid ($250), worked out per payment
+  hypnobirthing_class_balance: {
+    name: { en: 'HypnoBirthing® Group Class (balance)', es: 'Clase Grupal de HypnoBirthing® (saldo)' },
     cancelPath: '/hypnobirthing-class',
   },
   doula_deposit: { product: 'prod_VSA1tUBSJ6cZdH', cancelPath: '/#services' }, // $1,000
@@ -59,9 +69,10 @@ const priceLineFor = async (entry, lang) => {
   };
 };
 
-// A Checkout Session for one item plus the card processing fee
-const createCheckoutSession = async ({ item, lang, extra = {} }) => {
-  const entry = PRODUCTS[item];
+// A Checkout Session for one item plus the card processing fee (`amount` in cents, for items
+// whose price is worked out per payment)
+const createCheckoutSession = async ({ item, lang, amount: itemAmount, extra = {} }) => {
+  const entry = itemAmount ? { ...PRODUCTS[item], amount: itemAmount } : PRODUCTS[item];
   const { amount, currency, lineItem } = await priceLineFor(entry, lang);
   const cardFee = Math.round(amount * CARD_FEE_RATE);
   // Back to where the customer came from, in the same language (URL keeps ?lang= ahead of any #hash)
@@ -185,6 +196,67 @@ app.post('/api/class-registration', express.json({ limit: '20kb' }), async (req,
   res.json({ url: session.url });
 });
 
+// ---- HypnoBirthing® class balance by card ----
+
+// What's left of the class fee after a deposit payment, in cents. The payment's total includes
+// the card fee, so the deposit itself is the total without it.
+const classBalanceCents = (depositSession) =>
+  PRODUCTS.hypnobirthing_class_full.amount - Math.round(depositSession.amount_total / (1 + CARD_FEE_RATE));
+
+const withCardFeeCents = (cents) => cents + Math.round(cents * CARD_FEE_RATE);
+
+// The personal link a parent follows to pay their balance by card (the deposit payment's
+// Checkout Session ID identifies them)
+const classBalanceUrl = (depositSession) =>
+  serverUrl ? `${serverUrl}/api/class-balance/${depositSession.id}` : '';
+
+const balanceLinkProblemPage = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vio La Doula</title></head>
+<body style="font-family:Lato,Helvetica,Arial,sans-serif;background:#FAF3E3;color:#7A4526;padding:40px 16px;text-align:center;line-height:1.6;">
+<p>This payment link isn't working. Please email Vio at <a href="mailto:violadoula@gmail.com" style="color:#D17D44;">violadoula@gmail.com</a>.</p>
+<p>Este enlace de pago no funciona. Por favor escríbele a Vio a <a href="mailto:violadoula@gmail.com" style="color:#D17D44;">violadoula@gmail.com</a>.</p>
+<p><a href="${siteOrigin}" style="color:#D17D44;">www.violadoula.com</a></p>
+</body></html>`;
+
+app.get('/api/class-balance/:depositSessionId', async (req, res) => {
+  const depositSessionId = req.params.depositSessionId;
+  const deposit = /^cs_(live|test)_\w+$/.test(depositSessionId)
+    ? await stripe.checkout.sessions.retrieve(depositSessionId).catch(() => null)
+    : null;
+  const m = deposit?.metadata ?? {};
+  if (
+    deposit?.payment_status !== 'paid' ||
+    m.kind !== 'class_registration' ||
+    m.item !== 'hypnobirthing_class_deposit' ||
+    classBalanceCents(deposit) <= 0
+  ) {
+    return res.status(404).type('html').send(balanceLinkProblemPage);
+  }
+  const lang = m.lang === 'es' ? 'es' : 'en';
+
+  // Already paid the balance by card? Show the "paid in full" page instead of charging again.
+  // (Checkout always records the email it was given in customer_email as the customer's.)
+  const earlier = await stripe.checkout.sessions.list({ customer_details: { email: m.email }, limit: 100 });
+  const alreadyPaid = earlier.data.some(
+    (s) => s.metadata?.kind === 'class_balance' && s.metadata.deposit_session === deposit.id && s.payment_status === 'paid'
+  );
+  if (alreadyPaid) {
+    return res.redirect(303, `${siteOrigin}/payment-success?item=hypnobirthing_class_balance${lang === 'es' ? '&lang=es' : ''}`);
+  }
+
+  const session = await createCheckoutSession({
+    item: 'hypnobirthing_class_balance',
+    lang,
+    amount: classBalanceCents(deposit),
+    extra: {
+      customer_email: m.email,
+      payment_intent_data: { description: `HypnoBirthing® class balance: ${m.name}` },
+      metadata: { kind: 'class_balance', deposit_session: deposit.id, name: m.name, email: m.email },
+    },
+  });
+  res.redirect(303, session.url);
+});
+
 // Emails go through EmailJS's REST API with the account's private key (EmailJS → Account →
 // Security → API settings: Hybrid, private key required server-side). Templates: email-templates/
 const EMAILJS = {
@@ -228,6 +300,8 @@ const sendClassRegistrationEmails = async (session) => {
   const paidInFull = m.item === 'hypnobirthing_class_full';
   const amountPaid = formatUsd(session.amount_total);
   const paymentUrl = `https://dashboard.stripe.com/${session.livemode ? '' : 'test/'}payments/${session.payment_intent}`;
+  // The balance by card, card fee included ($257.50)
+  const balanceCardTotal = paidInFull ? '' : formatUsd(withCardFeeCents(classBalanceCents(session)));
 
   // Vio first: if this fails, the webhook answers with an error and Stripe retries it later
   await sendEmail(EMAILJS.vioTemplate, {
@@ -244,6 +318,7 @@ const sendClassRegistrationEmails = async (session) => {
     payment_label: paidInFull ? 'paid in full' : 'deposit',
     paid_in_full: paidInFull,
     balance: m.balance,
+    balance_card_total: balanceCardTotal,
     payment_url: paymentUrl,
   });
 
@@ -265,6 +340,9 @@ const sendClassRegistrationEmails = async (session) => {
       materials_note: m.materials,
       amount_paid: amountPaid,
       paid_in_full: paidInFull,
+      // The "Pay the balance by card" button; left out when paid in full
+      balance_url: paidInFull ? '' : classBalanceUrl(session),
+      balance_card_total: balanceCardTotal,
     });
   } catch (err) {
     console.error(`Welcome email to ${m.email} failed (session ${session.id}):`, err.message);
@@ -297,6 +375,11 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
       console.log('Payment received:', session.metadata?.item, session.id, session.customer_details?.email);
       if (session.metadata?.kind === 'class_registration') {
         await sendClassRegistrationEmails(session);
+      }
+      // Balance payments send no emails of their own: Stripe's receipt goes to the parent, and
+      // the payment shows in the Stripe Dashboard as "HypnoBirthing® class balance: <name>"
+      if (session.metadata?.kind === 'class_balance') {
+        console.log('Class balance paid:', session.metadata.name, 'deposit', session.metadata.deposit_session);
       }
       handledSessions.add(session.id);
       break;

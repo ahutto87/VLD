@@ -15,7 +15,7 @@ Professional bilingual (English/Spanish) doula website for Viomar Güerere — [
 - **Internationalization:** react-i18next for English/Spanish toggle
 - **Forms:** react-hook-form with validation
 - **Email:** @emailjs/browser (production — Service ID: `service_kd7nnoj`, Public Key: `9l2ro5MAeErk2Bug4`)
-- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Hosted on Render. Class enrollment is paid at sign-up: the /hypnobirthing-class form requires the $100 deposit or $350 in full by card, and the webhook sends the registration emails once Stripe confirms payment. Also sells the $1,000 doula deposit (Services section). Every payment adds a 3% card processing fee (`CARD_FEE_RATE` in both `server/server.js` and `src/utils/checkout.ts`). Card payment and class enrollment need `VITE_CHECKOUT_SERVER_URL` at build time. How it all works: `STRIPE_INTEGRATION_TODO.md`
+- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Hosted on Render. Class enrollment is paid at sign-up: the /hypnobirthing-class form requires the $100 deposit or $350 in full by card, and the webhook sends the registration emails once Stripe confirms payment. Deposit payers get a personal link (welcome email + thank-you page) to pay the $250 balance by card. Also sells the $1,000 doula deposit (Services section). Every payment adds a 3% card processing fee (`CARD_FEE_RATE` in both `server/server.js` and `src/utils/checkout.ts`). Card payment and class enrollment need `VITE_CHECKOUT_SERVER_URL` at build time. How it all works: `STRIPE_INTEGRATION_TODO.md`
 - **SEO:** `SEOHead` updates index.html's head tags in place per page/language (react-helmet-async was removed: 2.x doesn't support React 19), per-route HTML written at build time, JSON-LD structured data in index.html
 - **Icons:** Lucide React
 - **Animations:** Framer Motion (installed, not yet implemented)
@@ -103,7 +103,7 @@ src/
 - Payment: flat $1,000 deposit at contract signing (payable by card on the site); balance due by 36 weeks gestation
 
 ### HypnoBirthing® Courses
-- Group sessions: $350 per couple (online via Zoom; current cohort: Wednesdays, Feb 3 – Mar 3, 2027, 6–9 PM CT; includes the official book & parent workbook, relaxation recordings, affirmations; materials sent out mid-January). Enrollment requires the $100 deposit by card; the $250 balance by Zelle or Venmo before the first class
+- Group sessions: $350 per couple (online via Zoom; current cohort: Wednesdays, Feb 3 – Mar 3, 2027, 6–9 PM CT; includes the official book & parent workbook, relaxation recordings, affirmations; materials sent out mid-January). Enrollment requires the $100 deposit (or $350 in full) by card; the $250 balance by Zelle, Venmo, or card (personal link) before the first class
 - Individual sessions: $650
 
 ### Professional Credentials
@@ -205,3 +205,4 @@ src/
 | Sep 2026 | Online HypnoBirthing® group class registration (`/hypnobirthing-class`, Nov 4 – Dec 9, 2026): bilingual form, $100 Zelle/Venmo deposit flow, EmailJS welcome + Vio notification emails, homepage banner |
 | Dec 2026 | February 2027 HypnoBirthing® cohort (Feb 3 – Mar 3, 6–9 PM CT) from the flyer; Stripe card option to pay the class in full ($350) besides the $100 deposit; 3% card processing fee added to every Stripe payment |
 | Dec 2026 | Class enrollment gated by card payment: the form sends the registration with a $100 deposit or $350 in full through Stripe, and the checkout server's webhook sends Vio's notification and the parent's "You're in" email via EmailJS's REST API; materials note (mid-January) on the page, thank-you page and email |
+| Dec 2026 | Class payment options shown as card totals ($103 / $360.50); "Pay the balance by card" personal link for deposit payers ($257.50) in the welcome email and on the thank-you page |

@@ -14,7 +14,7 @@
           <td style="padding:20px 24px;">
             <p style="margin:0 0 12px;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#D17D44;">Your next steps</p>
             {{^paid_in_full}}
-            <p style="margin:0 0 10px;"><strong>&bull;</strong> Watch for the remaining <strong>{{balance}}</strong> by Zelle or Venmo before the first class. Their confirmation email asked them to put their name in the payment note.</p>
+            <p style="margin:0 0 10px;"><strong>&bull;</strong> Watch for the remaining balance before the first class: <strong>{{balance}}</strong> by Zelle or Venmo (their confirmation email asked them to put their name in the payment note), or <strong>{{balance_card_total}}</strong> by card through the button in their confirmation email. A card payment shows in Stripe as &ldquo;HypnoBirthing&reg; class balance: {{student_name}}&rdquo;.</p>
             {{/paid_in_full}}
             {{#paid_in_full}}
             <p style="margin:0 0 10px;"><strong>&bull;</strong> They paid in full, so there's no balance to collect.</p>

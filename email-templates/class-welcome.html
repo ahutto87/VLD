@@ -38,6 +38,10 @@
             <p style="margin:0 0 10px;"><strong>Zelle:</strong> viomar.g@gmail.com<br><span style="font-size:14px;">Aparece como Viomar G&uuml;erere</span></p>
             <p style="margin:0 0 14px;"><strong>Venmo:</strong> <a href="https://venmo.com/u/Viomar-Guerere" style="color:#D17D44;font-weight:bold;">@Viomar-Guerere</a></p>
             <p style="margin:0;">Por favor incluye tu nombre en la nota del pago: <strong>{{student_name}}</strong></p>
+            {{#balance_url}}
+            <p style="margin:18px 0 10px;">&iquest;Prefieres pagar con tarjeta? Son <strong>{{balance_card_total}}</strong>, con el cargo del 3% por pago con tarjeta incluido:</p>
+            <p style="margin:0;"><a href="{{balance_url}}" style="display:inline-block;padding:10px 22px;background-color:#D17D44;color:#FFFFFF;border-radius:999px;font-weight:bold;text-decoration:none;">Pagar el saldo con tarjeta</a></p>
+            {{/balance_url}}
             {{/paid_in_full}}
           </td>
         </tr>
@@ -101,6 +105,10 @@
             <p style="margin:0 0 10px;"><strong>Zelle:</strong> viomar.g@gmail.com<br><span style="font-size:14px;">Shows as Viomar G&uuml;erere</span></p>
             <p style="margin:0 0 14px;"><strong>Venmo:</strong> <a href="https://venmo.com/u/Viomar-Guerere" style="color:#D17D44;font-weight:bold;">@Viomar-Guerere</a></p>
             <p style="margin:0;">Please include your name in the payment note: <strong>{{student_name}}</strong></p>
+            {{#balance_url}}
+            <p style="margin:18px 0 10px;">Prefer to pay by card? It's <strong>{{balance_card_total}}</strong>, including the 3% card processing fee:</p>
+            <p style="margin:0;"><a href="{{balance_url}}" style="display:inline-block;padding:10px 22px;background-color:#D17D44;color:#FFFFFF;border-radius:999px;font-weight:bold;text-decoration:none;">Pay the balance by card</a></p>
+            {{/balance_url}}
             {{/paid_in_full}}
           </td>
         </tr>
