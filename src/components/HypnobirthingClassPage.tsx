@@ -15,7 +15,9 @@ import {
   Check,
   ExternalLink,
   Send,
-  CreditCard
+  CreditCard,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import SEOHead from './SEOHead';
 import NewsletterSignup from './NewsletterSignup';
@@ -26,7 +28,14 @@ import {
   isClassRegistrationOpen,
   toClassLanguage
 } from '../utils/hypnobirthingClass';
-import { checkoutFormAction, isCardPaymentEnabled, type CheckoutItem } from '../utils/checkout';
+import {
+  CARD_FEE_PERCENT,
+  checkoutFormAction,
+  formatUsd,
+  isCardPaymentEnabled,
+  withCardFee,
+  type CheckoutItem
+} from '../utils/checkout';
 
 interface FormValues {
   fullName: string;
@@ -181,14 +190,39 @@ const HypnobirthingClassPage: React.FC = () => {
   const detailItems = [
     { icon: Calendar, text: details.dates },
     { icon: Clock, text: details.time },
+    { icon: Sparkles, text: t('hb_class.page.format') },
     { icon: Video, text: t('hb_class.page.online') },
     { icon: Users, text: t('hb_class.page.fee', { fee: details.fee }) },
-    { icon: Wallet, text: t('hb_class.page.deposit', { deposit: details.deposit }) }
+    {
+      icon: Wallet,
+      text: t(isCardPaymentEnabled ? 'hb_class.page.deposit_card' : 'hb_class.page.deposit', { deposit: details.deposit })
+    }
+  ];
+
+  // Card totals include the processing fee the checkout server adds
+  const cardOptions: { item: CheckoutItem; label: string }[] = [
+    {
+      item: 'hypnobirthing_class_deposit',
+      label: t('hb_class.success.pay_card_deposit', {
+        deposit: details.deposit,
+        total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.deposit))
+      })
+    },
+    {
+      item: 'hypnobirthing_class_full',
+      label: t('hb_class.success.pay_card_full', {
+        fee: details.fee,
+        total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee))
+      })
+    }
   ];
 
   const steps = [
     t('hb_class.page.step_1'),
-    t(isCardPaymentEnabled ? 'hb_class.page.step_2_card' : 'hb_class.page.step_2', { deposit: details.deposit }),
+    t(isCardPaymentEnabled ? 'hb_class.page.step_2_card' : 'hb_class.page.step_2', {
+      deposit: details.deposit,
+      fee: details.fee
+    }),
     t('hb_class.page.step_3')
   ];
 
@@ -362,31 +396,39 @@ const HypnobirthingClassPage: React.FC = () => {
         {t('hb_class.success.title', { name: result.fullName.split(/\s+/)[0] })}
       </h2>
       <p className="text-terracotta text-center mb-6">
-        {t('hb_class.success.intro', { deposit: details.deposit })}
+        {t(isCardPaymentEnabled ? 'hb_class.success.intro_card' : 'hb_class.success.intro', {
+          deposit: details.deposit,
+          fee: details.fee
+        })}
       </p>
 
       <div className="space-y-3 mb-6">
         {isCardPaymentEnabled && (
-          <form
-            action={checkoutFormAction}
-            method="POST"
-            className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-          >
-            <input type="hidden" name="item" value={'hypnobirthing_class_deposit' satisfies CheckoutItem} />
-            <div className="min-w-0">
+          <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 space-y-3">
+            <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-terracotta/70">
                 {t('hb_class.success.card_label')}
               </p>
-              <p className="text-xs text-terracotta/70">{t('hb_class.success.card_hint')}</p>
+              <p className="text-xs text-terracotta/70">
+                {t('hb_class.success.card_hint', { percent: CARD_FEE_PERCENT })}
+              </p>
             </div>
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors flex-shrink-0"
-            >
-              <CreditCard className="w-4 h-4" />
-              {t('hb_class.success.pay_card', { deposit: details.deposit })}
-            </button>
-          </form>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {cardOptions.map(({ item, label }) => (
+                <form key={item} action={checkoutFormAction} method="POST" className="flex-1">
+                  <input type="hidden" name="item" value={item} />
+                  <input type="hidden" name="lang" value={language} />
+                  <button
+                    type="submit"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-coral-300 text-sm font-medium text-white hover:bg-coral-200 transition-colors"
+                  >
+                    <CreditCard className="w-4 h-4 flex-shrink-0" />
+                    {label}
+                  </button>
+                </form>
+              ))}
+            </div>
+          </div>
         )}
 
         <div className="rounded-2xl border border-coral-200 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -420,6 +462,7 @@ const HypnobirthingClassPage: React.FC = () => {
       </p>
       <p className="text-terracotta leading-relaxed mb-6">
         {t('hb_class.success.next', {
+          deposit: details.deposit,
           fee: details.fee,
           balance: details.balance,
           firstClass: details.firstClass
@@ -478,7 +521,7 @@ const HypnobirthingClassPage: React.FC = () => {
         <main className="max-w-6xl mx-auto px-4 py-12">
           <div className="text-center mb-10">
             <p className="text-sm font-semibold uppercase tracking-widest text-coral-300 mb-3">
-              {t('hb_class.page.eyebrow')}
+              {t('hb_class.page.eyebrow', { cohort: details.cohort })}
             </p>
             <h1 className="text-4xl md:text-5xl font-bold text-terracotta mb-4">{t('hb_class.page.title')}</h1>
             <p className="text-lg text-terracotta/80 max-w-2xl mx-auto">{t('hb_class.page.subtitle')}</p>
@@ -496,6 +539,20 @@ const HypnobirthingClassPage: React.FC = () => {
                     </li>
                   ))}
                 </ul>
+
+                <h3 className="text-lg font-bold text-terracotta mt-6 mb-3">{t('hb_class.page.includes_title')}</h3>
+                <ul className="space-y-2">
+                  {(t('hb_class.page.includes', { returnObjects: true }) as string[]).map((included) => (
+                    <li key={included} className="flex items-start gap-3">
+                      <BookOpen className="w-5 h-5 text-coral-300 mt-0.5 flex-shrink-0" />
+                      <span className="text-terracotta">{included}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {isOpen && (
+                  <p className="mt-6 text-sm font-semibold text-coral-300">{t('hb_class.page.limited')}</p>
+                )}
               </div>
 
               {isOpen && (

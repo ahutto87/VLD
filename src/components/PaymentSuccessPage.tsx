@@ -27,9 +27,11 @@ const PaymentSuccessPage: React.FC = () => {
           balance: classDetails.balance,
           firstClass: classDetails.firstClass
         })
-      : item === 'doula_deposit'
-        ? t('payment_success.doula')
-        : t('payment_success.generic');
+      : item === 'hypnobirthing_class_full'
+        ? t('payment_success.class_full', { fee: classDetails.fee, firstClass: classDetails.firstClass })
+        : item === 'doula_deposit'
+          ? t('payment_success.doula')
+          : t('payment_success.generic');
 
   return (
     <>

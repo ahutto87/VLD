@@ -5,7 +5,8 @@ export type ClassLanguage = 'en' | 'es';
 
 export const HYPNOBIRTHING_CLASS = {
   // Registration closes when the first class starts (Central Time).
-  firstClassStartsAt: '2026-11-04T18:30:00-06:00',
+  firstClassStartsAt: '2027-02-03T18:00:00-06:00',
+  // Charged by card through Stripe too: these must match the class items in server/server.js
   fee: 350,
   deposit: 100,
   // Payment details are also written into email-templates/class-welcome.html
@@ -19,14 +20,16 @@ export const HYPNOBIRTHING_CLASS = {
   },
   schedule: {
     en: {
-      dates: 'Wednesdays, November 4 – December 9, 2026',
-      time: '6:30 – 9:00 PM Central Time',
-      firstClass: 'Wednesday, November 4',
+      cohort: 'February 2027',
+      dates: 'Wednesdays, February 3 – March 3, 2027',
+      time: '6:00 – 9:00 PM Central Time',
+      firstClass: 'Wednesday, February 3',
     },
     es: {
-      dates: 'Miércoles, del 4 de noviembre al 9 de diciembre de 2026',
-      time: '6:30 – 9:00 p. m. (hora del centro)',
-      firstClass: 'miércoles 4 de noviembre',
+      cohort: 'Febrero 2027',
+      dates: 'Miércoles, del 3 de febrero al 3 de marzo de 2027',
+      time: '6:00 – 9:00 p. m. (hora del centro)',
+      firstClass: 'miércoles 3 de febrero',
     },
   },
 } as const;

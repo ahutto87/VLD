@@ -15,7 +15,7 @@ Professional bilingual (English/Spanish) doula website for Viomar Güerere — [
 - **Internationalization:** react-i18next for English/Spanish toggle
 - **Forms:** react-hook-form with validation
 - **Email:** @emailjs/browser (production — Service ID: `service_kd7nnoj`, Public Key: `9l2ro5MAeErk2Bug4`)
-- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Sells the $100 class deposit (/hypnobirthing-class) and $1,000 doula deposit (Services section); the "Pay by card" buttons show only when `VITE_CHECKOUT_SERVER_URL` is set at build time. Setup status: `STRIPE_INTEGRATION_TODO.md`
+- **Payments:** Stripe Checkout (hosted) via a separate Express server in `server/` — the static site can't hold the secret key. Sells the class $100 deposit or $350 in full (/hypnobirthing-class) and the $1,000 doula deposit (Services section), each plus a 3% card processing fee (`CARD_FEE_RATE` in both `server/server.js` and `src/utils/checkout.ts`); the "Pay by card" buttons show only when `VITE_CHECKOUT_SERVER_URL` is set at build time. Setup status: `STRIPE_INTEGRATION_TODO.md`
 - **SEO:** `SEOHead` updates index.html's head tags in place per page/language (react-helmet-async was removed: 2.x doesn't support React 19), per-route HTML written at build time, JSON-LD structured data in index.html
 - **Icons:** Lucide React
 - **Animations:** Framer Motion (installed, not yet implemented)
@@ -80,7 +80,7 @@ src/
 ├── utils/
 │   ├── emailService.ts         EmailJS integration + auto-reply system
 │   ├── hypnobirthingClass.ts   Current group class cohort: dates, fee/deposit, Zelle/Venmo
-│   ├── checkout.ts             Stripe checkout server URL + item names for the "Pay by card" buttons
+│   ├── checkout.ts             Stripe checkout server URL, item names, card fee rate for the "Pay by card" buttons
 │   ├── navigation.ts           Smooth scrolling, service pre-population
 │   ├── seo.ts                  SEO configs for all pages
 │   └── schemas.ts              JSON-LD structured data schemas
@@ -103,7 +103,7 @@ src/
 - Payment: flat $1,000 deposit at contract signing (payable by card on the site); balance due by 36 weeks gestation
 
 ### HypnoBirthing® Courses
-- Group sessions: $350
+- Group sessions: $350 per couple (online via Zoom; current cohort: Wednesdays, Feb 3 – Mar 3, 2027, 6–9 PM CT; includes the official book & parent workbook, relaxation recordings, affirmations)
 - Individual sessions: $650
 
 ### Professional Credentials
@@ -203,3 +203,4 @@ src/
 | Dec 2025 | Hero/about content updates — personal birth story, expanded taglines |
 | Jan 2026 | LLC branding (Vida Buena Vibra LLC), legal pages (Terms of Service, Privacy Policy), React Router, form consent checkboxes, Premium price to $2,500 |
 | Sep 2026 | Online HypnoBirthing® group class registration (`/hypnobirthing-class`, Nov 4 – Dec 9, 2026): bilingual form, $100 Zelle/Venmo deposit flow, EmailJS welcome + Vio notification emails, homepage banner |
+| Dec 2026 | February 2027 HypnoBirthing® cohort (Feb 3 – Mar 3, 6–9 PM CT) from the flyer; Stripe card option to pay the class in full ($350) besides the $100 deposit; 3% card processing fee added to every Stripe payment |

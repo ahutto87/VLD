@@ -1,18 +1,55 @@
 // Stripe Checkout server for the website. The site itself is static (GitHub Pages),
-// so the secret key lives here: the "Pay by card" button on /hypnobirthing-class
-// posts to this server, which redirects the browser to a Stripe-hosted payment page.
+// so the secret key lives here: the "Pay by card" buttons on /hypnobirthing-class and in
+// the Services section post to this server, which redirects the browser to a Stripe-hosted payment page.
 import express from 'express';
 import Stripe from 'stripe';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const app = express();
 
-// What the site's "Pay by card" buttons can buy (their hidden `item` field): the product
-// in the Stripe Dashboard, and the site page to return to if the customer backs out.
-// Each item charges its product's default price, so change amounts in Stripe, not here.
+// What the site's "Pay by card" buttons can buy (their hidden `item` field), and the site
+// page to return to if the customer backs out. An item either charges a Stripe product's
+// default price (`product`; change that amount in Stripe, not here) or names its own
+// `amount` in cents. Site text shows these amounts too: see src/utils/hypnobirthingClass.ts
+// (class fee and deposit) and services.pay_deposit in the locale files (doula deposit).
 const PRODUCTS = {
   hypnobirthing_class_deposit: { product: 'prod_VSAGVj9RBZjZN0', cancelPath: '/hypnobirthing-class' }, // $100
+  hypnobirthing_class_full: {
+    name: { en: 'HypnoBirthing® Group Class (paid in full)', es: 'Clase Grupal de HypnoBirthing® (pago completo)' },
+    amount: 35000, // $350
+    cancelPath: '/hypnobirthing-class',
+  },
   doula_deposit: { product: 'prod_VSA1tUBSJ6cZdH', cancelPath: '/#services' }, // $1,000
+};
+
+// Card payments carry a processing fee on top of the price, to cover Stripe's fee
+// (2.9% + 30¢ on US cards). Card network rules cap surcharges at 3% (Visa), so this
+// covers nearly all of it: on $100, the fee is $3 and Stripe takes $3.29.
+// Must match CARD_FEE_RATE in src/utils/checkout.ts, which shows the totals on the buttons.
+const CARD_FEE_RATE = 0.03;
+const CARD_FEE_NAME = { en: 'Card processing fee (3%)', es: 'Cargo por pago con tarjeta (3%)' };
+
+// The price line for an item: its Stripe product's default price, or its own amount
+const priceLineFor = async (entry, lang) => {
+  if (entry.amount) {
+    return {
+      amount: entry.amount,
+      currency: 'usd',
+      lineItem: {
+        price_data: { currency: 'usd', unit_amount: entry.amount, product_data: { name: entry.name[lang] } },
+        quantity: 1,
+      },
+    };
+  }
+  const { default_price: price } = await stripe.products.retrieve(entry.product, { expand: ['default_price'] });
+  if (!price?.unit_amount) {
+    throw new Error(`Stripe product ${entry.product} has no default price with a fixed amount`);
+  }
+  return {
+    amount: price.unit_amount,
+    currency: price.currency,
+    lineItem: { price: price.id, quantity: 1 },
+  };
 };
 
 app.post('/api/create-checkout-session', express.urlencoded({ extended: false }), async (req, res) => {
@@ -20,11 +57,11 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
   if (!Object.hasOwn(PRODUCTS, item)) {
     return res.status(400).send('Unknown item');
   }
-  const { product, cancelPath } = PRODUCTS[item];
-  const { default_price: price } = await stripe.products.retrieve(product);
-  if (!price) {
-    throw new Error(`Stripe product ${product} has no default price`);
-  }
+  // The buttons send the site's language, so Spanish speakers get Stripe's page in Spanish
+  const lang = req.body?.lang === 'es' ? 'es' : 'en';
+  const entry = PRODUCTS[item];
+  const { amount, currency, lineItem } = await priceLineFor(entry, lang);
+  const cardFee = Math.round(amount * CARD_FEE_RATE);
 
   // TODO: Set mode to "subscription" if selling recurring products.
   const mode = 'payment';
@@ -39,11 +76,18 @@ app.post('/api/create-checkout-session', express.urlencoded({ extended: false })
     integration_identifier: 'hosted_web_0001',
     origin_context: 'web',
     mode,
+    locale: lang,
     // The site's /payment-success page shows next steps for the item that was paid
-    success_url: `${process.env.DOMAIN}/payment-success?item=${item}&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.DOMAIN}${cancelPath}`,
-    line_items: [{ price, quantity: 1 }],
-    // Tells the webhook which deposit was paid
+    success_url: `${process.env.DOMAIN}/payment-success?item=${item}${lang === 'es' ? '&lang=es' : ''}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${process.env.DOMAIN}${entry.cancelPath}${lang === 'es' ? '?lang=es' : ''}`,
+    line_items: [
+      lineItem,
+      {
+        price_data: { currency, unit_amount: cardFee, product_data: { name: CARD_FEE_NAME[lang] } },
+        quantity: 1,
+      },
+    ],
+    // Tells the webhook what was paid for
     metadata: { item },
   };
   if (mode === 'subscription') {
