@@ -186,7 +186,7 @@ app.post('/api/class-registration', express.json({ limit: '20kb' }), async (req,
 });
 
 // Emails go through EmailJS's REST API with the account's private key (EmailJS → Account →
-// Security: allow EmailJS API for non-browser applications). Templates: email-templates/
+// Security → API settings: Hybrid, private key required server-side). Templates: email-templates/
 const EMAILJS = {
   serviceId: 'service_kd7nnoj',
   publicKey: '9l2ro5MAeErk2Bug4',

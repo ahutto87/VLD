@@ -14,9 +14,11 @@ Nothing is sent for someone who fills in the form but doesn't pay.
 
 **The server needs EmailJS's private key to send these.**
 
-1. In EmailJS → **Account → Security**, turn on **Allow EmailJS API for
-   non-browser applications**. Leave **Use Private Key** off: the website's
-   contact forms still send from the browser with the public key.
+1. In EmailJS → **Account → Security → API settings**, choose **Hybrid** and
+   tick **Require Private Key for server-side requests**. Hybrid keeps the
+   website's contact forms working (they send from the browser with the public
+   key) while allowing the server to send. Don't choose **Server-side**: it
+   requires the private key for every request and would break those forms.
 2. Copy the **Private Key** from Account → General (API keys) into the checkout
    server's `EMAILJS_PRIVATE_KEY` environment variable (on Render: Environment).
 

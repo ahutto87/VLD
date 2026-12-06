@@ -51,7 +51,7 @@ Stripe. If only the parent's email fails, it's logged and not retried, so Vio do
 | `STRIPE_SECRET_KEY` | Restricted live key (`rk_live_…`) with **Checkout Sessions: Write**, **Products: Read**, **Prices: Read** |
 | `STRIPE_WEBHOOK_SECRET` | The webhook destination's signing secret (`whsec_…`) |
 | `DOMAIN` | `https://www.violadoula.com` exactly: builds the return URLs and is the only site allowed to call the enrollment endpoint |
-| `EMAILJS_PRIVATE_KEY` | EmailJS private key, for the class emails. Also turn on EmailJS → Account → Security → **Allow EmailJS API for non-browser applications** |
+| `EMAILJS_PRIVATE_KEY` | EmailJS private key, for the class emails. EmailJS → Account → Security → API settings must be **Hybrid**, with **Require Private Key for server-side requests** ticked |
 
 Render runs the `server/` folder (Root Directory `server`, build `npm install`, start `npm start`).
 The webhook destination in Stripe points to `https://<render-server>/api/webhook` with snapshot payloads
