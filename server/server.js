@@ -39,13 +39,6 @@ const PRODUCTS = {
 const CLASS_ITEMS = ['hypnobirthing_class_deposit', 'hypnobirthing_class_full'];
 const BUTTON_ITEMS = ['doula_deposit'];
 
-// Card payments carry a processing fee on top of the price, to cover Stripe's fee
-// (2.9% + 30¢ on US cards). Card network rules cap surcharges at 3% (Visa), so this
-// covers nearly all of it: on $100, the fee is $3 and Stripe takes $3.29.
-// Must match CARD_FEE_RATE in src/utils/checkout.ts, which shows the totals on the site.
-const CARD_FEE_RATE = 0.03;
-const CARD_FEE_NAME = { en: 'Card processing fee (3%)', es: 'Cargo por pago con tarjeta (3%)' };
-
 // The price line for an item: its Stripe product's default price, or its own amount
 const priceLineFor = async (entry, lang) => {
   if (entry.amount) {
@@ -69,12 +62,11 @@ const priceLineFor = async (entry, lang) => {
   };
 };
 
-// A Checkout Session for one item plus the card processing fee (`amount` in cents, for items
-// whose price is worked out per payment)
+// A Checkout Session for one item at its listed price; Vio covers Stripe's fee (`amount` in
+// cents, for items whose price is worked out per payment)
 const createCheckoutSession = async ({ item, lang, amount: itemAmount, extra = {} }) => {
   const entry = itemAmount ? { ...PRODUCTS[item], amount: itemAmount } : PRODUCTS[item];
-  const { amount, currency, lineItem } = await priceLineFor(entry, lang);
-  const cardFee = Math.round(amount * CARD_FEE_RATE);
+  const { lineItem } = await priceLineFor(entry, lang);
   // Back to where the customer came from, in the same language (URL keeps ?lang= ahead of any #hash)
   const cancelUrl = new URL(entry.cancelPath, siteOrigin);
   if (lang === 'es') cancelUrl.searchParams.set('lang', 'es');
@@ -89,20 +81,14 @@ const createCheckoutSession = async ({ item, lang, amount: itemAmount, extra = {
     integration_identifier: 'hosted_web_0001',
     origin_context: 'web',
     mode: 'payment',
-    // Cards only (Apple Pay and Google Pay included): the 3% fee is sized for card fees, and
-    // card payments confirm right away, so enrollment emails go out within seconds
+    // Cards only (Apple Pay and Google Pay included): card payments confirm right away, so
+    // enrollment emails go out within seconds
     payment_method_types: ['card'],
     locale: lang,
     // The site's /payment-success page shows next steps for the item that was paid
     success_url: `${siteOrigin}/payment-success?item=${item}${lang === 'es' ? '&lang=es' : ''}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: cancelUrl.href,
-    line_items: [
-      lineItem,
-      {
-        price_data: { currency, unit_amount: cardFee, product_data: { name: CARD_FEE_NAME[lang] } },
-        quantity: 1,
-      },
-    ],
+    line_items: [lineItem],
     ...extra,
     // Tells the webhook what was paid for
     metadata: { item, lang, ...extra.metadata },
@@ -198,12 +184,13 @@ app.post('/api/class-registration', express.json({ limit: '20kb' }), async (req,
 
 // ---- HypnoBirthing® class balance by card ----
 
-// What's left of the class fee after a deposit payment, in cents. The payment's total includes
-// the card fee, so the deposit itself is the total without it.
-const classBalanceCents = (depositSession) =>
-  PRODUCTS.hypnobirthing_class_full.amount - Math.round(depositSession.amount_total / (1 + CARD_FEE_RATE));
-
-const withCardFeeCents = (cents) => cents + Math.round(cents * CARD_FEE_RATE);
+// What's left of the class fee after a deposit payment, in cents: the full fee minus the
+// deposit line. Uses the deposit line rather than the payment's total, because deposits paid
+// before December 18, 2026 also carried a 3% card fee line ($103 in all) and still owe $250.
+const classBalanceCents = async (depositSession) => {
+  const { data } = await stripe.checkout.sessions.listLineItems(depositSession.id, { limit: 1 });
+  return PRODUCTS.hypnobirthing_class_full.amount - (data[0]?.amount_total ?? 0);
+};
 
 // The personal link a parent follows to pay their balance by card (the deposit payment's
 // Checkout Session ID identifies them)
@@ -224,12 +211,10 @@ app.get('/api/class-balance/:depositSessionId', async (req, res) => {
     ? await stripe.checkout.sessions.retrieve(depositSessionId).catch(() => null)
     : null;
   const m = deposit?.metadata ?? {};
-  if (
-    deposit?.payment_status !== 'paid' ||
-    m.kind !== 'class_registration' ||
-    m.item !== 'hypnobirthing_class_deposit' ||
-    classBalanceCents(deposit) <= 0
-  ) {
+  const isPaidDeposit =
+    deposit?.payment_status === 'paid' && m.kind === 'class_registration' && m.item === 'hypnobirthing_class_deposit';
+  const balanceCents = isPaidDeposit ? await classBalanceCents(deposit).catch(() => 0) : 0;
+  if (balanceCents <= 0) {
     return res.status(404).type('html').send(balanceLinkProblemPage);
   }
   const lang = m.lang === 'es' ? 'es' : 'en';
@@ -247,7 +232,7 @@ app.get('/api/class-balance/:depositSessionId', async (req, res) => {
   const session = await createCheckoutSession({
     item: 'hypnobirthing_class_balance',
     lang,
-    amount: classBalanceCents(deposit),
+    amount: balanceCents,
     extra: {
       customer_email: m.email,
       payment_intent_data: { description: `HypnoBirthing® class balance: ${m.name}` },
@@ -283,7 +268,7 @@ const sendEmail = async (templateId, params) => {
   }
 };
 
-// $103, $360.50
+// $100, $1,000
 const formatUsd = (cents) =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
@@ -300,8 +285,6 @@ const sendClassRegistrationEmails = async (session) => {
   const paidInFull = m.item === 'hypnobirthing_class_full';
   const amountPaid = formatUsd(session.amount_total);
   const paymentUrl = `https://dashboard.stripe.com/${session.livemode ? '' : 'test/'}payments/${session.payment_intent}`;
-  // The balance by card, card fee included ($257.50)
-  const balanceCardTotal = paidInFull ? '' : formatUsd(withCardFeeCents(classBalanceCents(session)));
 
   // Vio first: if this fails, the webhook answers with an error and Stripe retries it later
   await sendEmail(EMAILJS.vioTemplate, {
@@ -318,7 +301,6 @@ const sendClassRegistrationEmails = async (session) => {
     payment_label: paidInFull ? 'paid in full' : 'deposit',
     paid_in_full: paidInFull,
     balance: m.balance,
-    balance_card_total: balanceCardTotal,
     payment_url: paymentUrl,
   });
 
@@ -342,7 +324,6 @@ const sendClassRegistrationEmails = async (session) => {
       paid_in_full: paidInFull,
       // The "Pay the balance by card" button; left out when paid in full
       balance_url: paidInFull ? '' : classBalanceUrl(session),
-      balance_card_total: balanceCardTotal,
     });
   } catch (err) {
     console.error(`Welcome email to ${m.email} failed (session ${session.id}):`, err.message);

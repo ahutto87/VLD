@@ -28,11 +28,9 @@ import {
   toClassLanguage
 } from '../utils/hypnobirthingClass';
 import {
-  CARD_FEE_PERCENT,
   classRegistrationUrl,
   formatUsd,
   isCardPaymentEnabled,
-  withCardFee,
   type CheckoutItem
 } from '../utils/checkout';
 
@@ -162,16 +160,15 @@ const HypnobirthingClassPage: React.FC = () => {
     t('hb_class.page.step_3', { balance: details.balance })
   ];
 
-  // Card is the only way to pay on the form, so the options show what the card is charged
   const paymentOptions: { item: ClassPaymentItem; title: string; hint: string }[] = [
     {
       item: 'hypnobirthing_class_deposit',
-      title: t('hb_class.form.payment_deposit', { total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.deposit)) }),
+      title: t('hb_class.form.payment_deposit', { total: formatUsd(HYPNOBIRTHING_CLASS.deposit) }),
       hint: t('hb_class.form.payment_deposit_hint')
     },
     {
       item: 'hypnobirthing_class_full',
-      title: t('hb_class.form.payment_full', { total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee)) }),
+      title: t('hb_class.form.payment_full', { total: formatUsd(HYPNOBIRTHING_CLASS.fee) }),
       hint: t('hb_class.form.payment_full_hint')
     }
   ];
@@ -316,7 +313,7 @@ const HypnobirthingClassPage: React.FC = () => {
           </div>
           {errors.payment && <p className="mt-1 text-sm text-red-600">{errors.payment.message}</p>}
           <p className="mt-2 text-xs text-terracotta/70 leading-relaxed">
-            {t('hb_class.form.payment_fee_note', { percent: CARD_FEE_PERCENT })}
+            {t('hb_class.form.payment_note')}
           </p>
         </fieldset>
 

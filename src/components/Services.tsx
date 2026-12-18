@@ -4,11 +4,9 @@ import { Check, Heart, Baby, CreditCard } from 'lucide-react';
 import { SectionDivider } from './DecorativeElements';
 import { scrollToContact, SERVICES, trackButtonClick } from '../utils/navigation';
 import {
-  CARD_FEE_PERCENT,
   checkoutFormAction,
   formatUsd,
   isCardPaymentEnabled,
-  withCardFee,
   type CheckoutItem
 } from '../utils/checkout';
 
@@ -156,9 +154,8 @@ const Services: React.FC = () => {
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-coral-300 hover:bg-coral-200 text-white font-medium transition-colors"
                 >
                   <CreditCard className="w-4 h-4" />
-                  {t('services.pay_deposit', { total: formatUsd(withCardFee(DOULA_DEPOSIT)) })}
+                  {t('services.pay_deposit', { total: formatUsd(DOULA_DEPOSIT) })}
                 </button>
-                <p className="text-xs text-gray-600">{t('services.card_fee_note', { percent: CARD_FEE_PERCENT })}</p>
               </form>
             )}
           </div>

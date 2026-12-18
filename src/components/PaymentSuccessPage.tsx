@@ -5,11 +5,9 @@ import { ArrowLeft, CheckCircle, CreditCard, Mail } from 'lucide-react';
 import SEOHead from './SEOHead';
 import { HYPNOBIRTHING_CLASS, clearClassDraft, getClassDetails, toClassLanguage } from '../utils/hypnobirthingClass';
 import {
-  CARD_FEE_PERCENT,
   classBalanceUrl,
   formatUsd,
   isCardPaymentEnabled,
-  withCardFee,
   type CheckoutItem
 } from '../utils/checkout';
 
@@ -85,8 +83,7 @@ const PaymentSuccessPage: React.FC = () => {
               <div className="rounded-xl border border-coral-200 bg-white/80 p-4 mb-4">
                 <p className="text-terracotta mb-3">
                   {t('payment_success.balance_card', {
-                    total: formatUsd(withCardFee(HYPNOBIRTHING_CLASS.fee - HYPNOBIRTHING_CLASS.deposit)),
-                    percent: CARD_FEE_PERCENT
+                    total: formatUsd(HYPNOBIRTHING_CLASS.fee - HYPNOBIRTHING_CLASS.deposit)
                   })}
                 </p>
                 <a href={balanceLink} className="btn-primary inline-flex items-center gap-2">

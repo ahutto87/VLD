@@ -84,7 +84,7 @@ The email links to the payment in the Stripe Dashboard.
 The template holds both languages. The server sends `is_spanish` (`true` or
 `false`), which picks the Spanish or English half, and `paid_in_full`, which
 picks the "paid in full" or "deposit + balance" payment box. In the deposit box,
-`balance_url` (the parent's personal link) and `balance_card_total` ($257.50)
+`balance_url` (the parent's personal link) and `balance` ($250)
 make the **Pay the balance by card** button; the button is left out when
 `balance_url` is empty. In the dashboard's
 "Test It" form, leave a flag empty for false, or enter any text for true.
