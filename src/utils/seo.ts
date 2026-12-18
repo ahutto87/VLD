@@ -118,7 +118,7 @@ export const seoConfigs: Record<string, Record<'en' | 'es', SEOConfig>> = {
   services: {
     en: {
       title: 'Birth & Postpartum Doula Services | The Woodlands | Vio La Doula',
-      description: 'Comprehensive doula support packages in The Woodlands and Houston area. Birth support, postpartum care, and complete packages starting at $1,300. Bilingual services available.',
+      description: 'Birth and postpartum doula packages in The Woodlands and Houston area, from $2,200, with a backup doula included. Bilingual services in English and Spanish.',
       keywords: [
         'birth doula services The Woodlands',
         'postpartum doula The Woodlands',
@@ -133,7 +133,7 @@ export const seoConfigs: Record<string, Record<'en' | 'es', SEOConfig>> = {
     },
     es: {
       title: 'Servicios de Doula de Parto y Postparto | The Woodlands | Vio La Doula',
-      description: 'Paquetes integrales de apoyo de doula en The Woodlands y área de Houston. Apoyo de parto, cuidado postparto y paquetes completos desde $1,300. Servicios bilingües disponibles.',
+      description: 'Paquetes de doula de parto y postparto en The Woodlands y área de Houston, desde $2,200, con doula de respaldo incluida. Servicios bilingües en inglés y español.',
       keywords: [
         'servicios doula parto The Woodlands',
         'doula postparto The Woodlands',
