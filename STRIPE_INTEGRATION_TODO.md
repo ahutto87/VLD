@@ -11,15 +11,12 @@ Checkout Sessions and receives Stripe's webhook.
 | `hypnobirthing_class_balance` — $250 | none: the full fee minus the deposit the parent paid | The parent's personal balance link (welcome email and thank-you page) |
 | `doula_deposit` — $1,000 | `prod_VSA1tUBSJ6cZdH` (default price) | "Payment Plans" card in the [Services section](src/components/Services.tsx) |
 
-**Card processing fee:** every payment adds a second line, "Card processing fee (3%)", so customers
-cover Stripe's fee: $103 for the class deposit, $360.50 for the class in full, $1,030 for the doula
-deposit. Stripe charges 2.9% + 30¢ per US card payment, so 3% covers nearly all of it (Stripe takes
-$3.29 of $103). 3% is the most Visa allows as a card surcharge. Checkout accepts cards only (Apple Pay
-and Google Pay included), since the fee is sized for card fees. To change the rate, edit `CARD_FEE_RATE`
-(and `CARD_FEE_NAME`) in [server/server.js](server/server.js) **and** `CARD_FEE_RATE` in
-[src/utils/checkout.ts](src/utils/checkout.ts), which shows the totals on the site. Card networks have
-surcharge rules (for example, no surcharges on debit or prepaid cards); if one becomes a problem, the
-fee can be reworded as a discount for Zelle/Venmo with the same amounts.
+**No card fee:** customers pay exactly the listed price, and Vio covers Stripe's fee (2.9% + 30¢ per
+US card payment). A 3% "Card processing fee" line was added to every payment for a few days in
+December 2026 and then dropped because showing one price and charging another was confusing, so
+some early class deposits are $103 rather than $100. Those parents still owe $250: the balance is the
+full fee minus the deposit line, not the payment's total. Checkout accepts cards only (Apple Pay and
+Google Pay included), since card payments confirm right away.
 
 ## HypnoBirthing® class enrollment (paid at sign-up)
 
@@ -42,11 +39,11 @@ Registrations that are never paid send nothing.
 
 ### Paying the class balance by card
 
-Parents who paid the deposit can pay the $250 balance by Zelle/Venmo ($250) or by card ($257.50 with
-the 3% fee). The card option is a personal link, `<server>/api/class-balance/<deposit session ID>`,
+Parents who paid the deposit can pay the $250 balance by Zelle/Venmo or by card. The card option is a
+personal link, `<server>/api/class-balance/<deposit session ID>`,
 shown as a **Pay the balance by card** button in the "You're in" email and on the thank-you page. The
 server looks up the deposit payment, prefills the parent's email, and opens Stripe for the full fee
-minus what they paid as a deposit. If their balance was already paid by card, the link shows the
+minus the deposit line of their payment. If their balance was already paid by card, the link shows the
 "paid in full" page instead of charging again. A link that isn't for a paid deposit shows a short
 "this link isn't working, email Vio" page.
 

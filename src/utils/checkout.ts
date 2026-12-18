@@ -23,16 +23,7 @@ export const classRegistrationUrl = `${serverUrl}/api/class-registration`;
 export const classBalanceUrl = (depositSessionId: string) =>
   `${serverUrl}/api/class-balance/${encodeURIComponent(depositSessionId)}`;
 
-// Card payments carry a processing fee on top of the price to cover Stripe's fee.
-// The server adds it to the Stripe payment; this copy only shows the totals on the site.
-// Must match CARD_FEE_RATE in server/server.js
-export const CARD_FEE_RATE = 0.03;
-export const CARD_FEE_PERCENT = `${CARD_FEE_RATE * 100}%`;
-
-// Rounded to the cent the same way the server rounds it
-export const withCardFee = (amount: number) => Math.round(amount * 100 * (1 + CARD_FEE_RATE)) / 100;
-
-// "$103", "$360.50", "$1,030"
+// "$100", "$350", "$1,000"
 export const formatUsd = (amount: number) =>
   `$${amount.toLocaleString('en-US', {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
